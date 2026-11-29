@@ -47,10 +47,12 @@ passed.
    SCF by only **0.006** on average (r=1.00 Terra-only vs filled) — more coverage,
    no bias.
 5. FSC and SCF are near-identical at the monthly-zone scale (**r=0.999**, mean
-   FSC−SCF = 0.009), carrying the same signal.
-6. 2001–2024 snow cover is largely trend-free: only **5 of 190** zone-season
-   Mann-Kendall tests are significant (p<0.05; 3↑, 2↓) and **none annual** —
-   consistent with the Karakoram anomaly.
+   FSC−SCF = 0.009), carrying the same signal — **FSC is dropped to an ablation
+   feature; the column is kept.**
+6. **No detectable trend** in snow cover over 2001–2024: only **5 of 190**
+   zone-season Mann-Kendall tests are significant at α=0.05 — **below the ~9.5
+   expected by chance** — **none survive Benjamini-Hochberg FDR** correction (min
+   adjusted p = 0.98); the 24-year record is short for trend detection.
 
 ### Phase 2 — 2010 test results (schema FINAL)
 - Asset `…/uib/snow_2010` (TABLE, 504 rows = 42 zones × 12 months); task
@@ -144,7 +146,7 @@ headwaters central · 11 Senge Zangbo source (Gar).
 - **Elevation / band composition** — table saved; confirms the map's "solid
   band-1 west of basin 7" is **real, not a rendering bug** (§5).
 - **Environment** (`scripts/check_dlls.py`) — **13/13 OK**, matplotlib included.
-- `pytest -q` → **2 passed, 0 failed**.
+- `pytest -q` → **8 passed** (ee_utils + panel tests; current suite).
 - **Exports — both COMPLETED & verified** (`ee.data.getAsset`):
   - `uib_zones` → IMAGE (task `6ITGAOETNCBZLYIUHTQKJ747`, **~1,503 EECU-s ≈
     0.42 EECU-h**).
@@ -187,15 +189,16 @@ the 150 cap. (Phases 2–4 add no further GEE compute.)
   launch), 2003-12 (T 24/31), 2008-12 (T 29/31), 2016-02 (T 20/29), 2022-04
   (A 14/30), 2022-10 (T 19/31).
   - **Only 2001-06 is genuinely under-observed** (pre-Aqua, no fill) →
-    **valid_frac 0.25 < min_valid_frac 0.30**. Flag/impute in Phase 4.
+    **valid_frac 0.25 < min_valid_frac 0.30**. Flagged low_quality and imputed in
+    Phase 4 (done).
   - Every other gap has the complementary sensor full, so valid_frac stays normal
     (e.g. 2022-10 Terra 19/31 but Aqua full → 0.688; 2003-12 → 0.456). The fill
     works as designed.
 - **Low-coverage months are mostly WINTER CLOUD, not outages.** UIB-wide
   `valid_frac < 0.30` occurs in 9 months (2001-2024): 2001-06 (outage) plus
   2005-02, 2008-01, 2011-02, 2012-02, 2013-02, 2017-01, 2019-02, 2020-01 — all
-  deep-winter Jan/Feb with heavy cloud despite full imagery. Phase 4's per-zone
-  `min_valid_frac` / `scf_imputed` rule will handle these.
+  deep-winter Jan/Feb with heavy cloud despite full imagery. Handled by Phase 4's
+  per-zone `min_valid_frac` / `scf_imputed` rule (done).
 - **One FAILED snow_2010 task (1 s) is expected** — it was a duplicate launched
   with the 2007–2024 batch over the already-existing `snow_2010` asset; it failed
   instantly at validation (no compute). The real snow_2010 asset is intact.

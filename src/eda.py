@@ -66,8 +66,23 @@ def _seasonal_series(sub: pd.DataFrame, months: tuple[int, ...]) -> pd.Series:
     return s.groupby("year")["scf"].mean()
 
 
+def _bh_fdr(pvals: np.ndarray) -> np.ndarray:
+    """Benjamini-Hochberg FDR-adjusted p-values."""
+    p = np.asarray(pvals, dtype=float)
+    n = len(p)
+    order = np.argsort(p)
+    adj = p[order] * n / np.arange(1, n + 1)
+    adj = np.minimum.accumulate(adj[::-1])[::-1]  # enforce monotonicity
+    out = np.empty(n)
+    out[order] = np.clip(adj, 0.0, 1.0)
+    return out
+
+
 def trends(panel: pd.DataFrame) -> pd.DataFrame:
-    """Mann-Kendall + Sen's slope per in_model zone, annual and per season."""
+    """Mann-Kendall + Sen's slope per in_model zone, annual and per season.
+
+    Adds Benjamini-Hochberg FDR-adjusted p-values across the whole family of tests.
+    """
     m = model_panel(panel)
     rows = []
     for zid, sub in m.groupby("zone_id"):
@@ -86,7 +101,10 @@ def trends(panel: pd.DataFrame) -> pd.DataFrame:
                 "sen_slope_per_yr": r.slope, "trend": r.trend,
                 "significant": bool(r.p < 0.05),
             })
-    return pd.DataFrame(rows)
+    df = pd.DataFrame(rows)
+    df["p_fdr"] = _bh_fdr(df["p_value"].to_numpy())
+    df["significant_fdr"] = df["p_fdr"] < 0.05
+    return df
 
 
 def tc_vs_era5(panel: pd.DataFrame) -> pd.DataFrame:
