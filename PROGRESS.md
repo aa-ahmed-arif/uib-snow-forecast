@@ -294,13 +294,13 @@ mean|SHAP| by feature family × band (`shap_importance_by_band.csv` + grouped-ba
 figures), dependence plots (F: origin SWE; D: target-month temp anomaly), B5 tc_swe
 share. Findings:
 - **The Setup-F forecast model is, mechanically, a persistence model.** Snow-state
-  features carry **~5×** the importance of the next family (mean|SHAP| 1.32 vs
-  temperature 0.26, SWE 0.22) — which is exactly why it cannot beat the
-  damped-anomaly baseline: it is doing little more than the baseline does.
+  features are **58%** of total mean|SHAP| (vs temperature 12%, SWE 10%, calendar 8%,
+  precip 6%, terrain 5%, basin 1%) — ~5× the next family — which is exactly why it
+  cannot beat the damped-anomaly baseline: it does little more than the baseline.
 - **The Setup-D twin's extra skill is temperature-driven.** Target-month temperature
-  becomes the **top family** (0.38, above snow state 0.26, precip 0.22) — confirming
-  the twin's advantage comes from information the forecast setup structurally cannot
-  have (target-month climate).
+  is the **top family at 36%** (above snow state 25%, precip 21%, terrain 8%, SWE 6%)
+  — confirming the twin's advantage comes from information the forecast setup
+  structurally cannot have (target-month climate).
 - **The non-stationary `tc_swe` is a minor contributor**, only **6.7%** of total
   B5 |SHAP| in F (3.5% in D), so its +342 mm train→test drift biases B5 predictions
   modestly rather than dominating them — the overfitting story does not hinge on it.
@@ -312,19 +312,30 @@ share. Findings:
 renders annual / MAM / JJA Sen's-slope-per-zone maps from `trends.csv`, over per-zone
 polygons vectorised once from the `uib_zones` asset (`gee/vectorise_zones.py`,
 reduceToVectors @1 km → `data/interim/zones.geojson`, 53 valid zones; 1 km resampling
-produced a few boundary-sliver ids with band>5 that were filtered out). Zones with
-raw p<0.05 are hatched. **Result: only 2 zone-period cells (annual/MAM/JJA) are raw
+produced a few boundary-sliver ids with band>5 that were filtered out; geometries
+dissolved + simplified, only the 11 sub-basin borders drawn for context, hatch made
+visible). Zones with raw p<0.05 are hatched. **Result: only 2 zone-period cells
+(annual/MAM/JJA) are raw
 p<0.05 and NONE survive BH-FDR** — the no-trend finding holds spatially; there is no
 coherent region of significant gain or loss. → `reports/figures/zone_trend_map.png`
 (double-column).
 
 **Phase 8.3 — Pixel-level trend map (GEE): COST TEST only.**
-`gee/pixel_trend_costtest.py` — 1-year Mar–Sep mean SCF at 1 km, exported as a batch
-task to read real EECU, projecting the full 2001–2024 per-pixel Sen's-slope job as
-per-year × 24. **Cost test (year 2010, task `GSTN2QFSKHQBCT2FDEVEUZHE`, COMPLETED):
-460 EECU-s = 0.128 EECU-h/year → projected full job ≈ 3.1 EECU-h — WITHIN the 25
-EECU-h budget** (total would reach ≈ 35 of 150 EECU-h). **Full job NOT run — awaiting
-approval.** The small cost-test asset `…/uib/pixel_scf_costtest_2010` can be deleted.
+Cost test (year 2010, task `GSTN2QFSKHQBCT2FDEVEUZHE`): 460 EECU-s = 0.128 EECU-h/yr
+→ projected ~3.1 EECU-h. **Full job RUN and APPROVED** (`gee/pixel_trend_full.py`,
+task `4TSCCI6N2GXG36V7PSP3SH57`): per-pixel Mar–Sep mean SCF 2001–2024 at 1 km
+(masked where a season has <40 valid pixel-days, and <16 valid years),
+`ee.Reducer.sensSlope` for the trend. **Actual cost 14,216 EECU-s = 3.95 EECU-h**
+(≈36 of 150 EECU-h total used). Result exported to asset, downloaded as NPY
+(`data/interim/pixel_trend.npy`), rendered to `reports/figures/pixel_trend_map.png`
+over the 11 sub-basin outlines; cost-test asset deleted.
+- **Kendall `tau` is informative (−0.91…+0.92) but the exported `p-value` band came
+  back all-zero on the NPY download, so pixel significance is NOT tested** (slope/tau
+  only; stated in the figure).
+- **Within the UIB (247k valid 1 km pixels): median Sen's slope −0.0003 SCF yr⁻¹,
+  60.9% of pixels negative, median tau −0.07** — a faint, spatially diffuse decline
+  with no significant structure, fully consistent with the zone-level no-trend
+  result. (MODIS extends beyond the basin; the map is masked to the UIB polygon.)
 
 ### Phase 2 — 2010 test results (schema FINAL)
 - Asset `…/uib/snow_2010` (TABLE, 504 rows = 42 zones × 12 months); task
@@ -423,8 +434,10 @@ headwaters central · 11 Senge Zangbo source (Gar).
 - **gee/vectorise_zones.py** — one-off zone-image → `data/interim/zones.geojson`.
 - **src/trend_maps.py** — annual/MAM/JJA Sen's-slope zone choropleth.
   → `reports/figures/zone_trend_map.png`.
-- **gee/pixel_trend_costtest.py** — 1-year EECU cost test for the optional pixel
-  Sen's-slope map (full job gated on approval).
+- **gee/pixel_trend_costtest.py** — 1-year EECU cost test for the pixel Sen's-slope map.
+- **gee/pixel_trend_full.py** — full 2001–2024 per-pixel Sen's-slope job (batch export
+  → NPY download → figure). → `data/interim/pixel_trend.npy`,
+  `reports/figures/pixel_trend_map.png`.
 - **reports/tables/** — `best_params.csv`, `cv_results.csv`, `target_ablation.csv`,
   `optuna_trials.csv`, `cv_model_vs_baseline_{pooled,by_group}.csv`,
   `test_results_{pooled,by_group}.csv`, `test_significance.csv`, `test_run_log.csv`.

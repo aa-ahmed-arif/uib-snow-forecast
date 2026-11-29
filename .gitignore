@@ -7,4 +7,5 @@ data/raw/*
 !data/raw/*.csv
 *.joblib
 models/
+data/interim/*.npy
 .env

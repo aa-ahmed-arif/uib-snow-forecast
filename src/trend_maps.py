@@ -32,6 +32,19 @@ def _rings(geom: dict):
     return []
 
 
+def _simplify(zones: dict, tol: float = 0.01) -> dict:
+    """Dissolve each zone to one geometry and simplify (needs shapely; else no-op)."""
+    try:
+        from shapely.geometry import mapping, shape
+        from shapely.ops import unary_union
+    except Exception:                       # noqa: BLE001
+        return zones
+    for f in zones["features"]:
+        g = unary_union(shape(f["geometry"])).simplify(tol, preserve_topology=True)
+        f["geometry"] = mapping(g)
+    return zones
+
+
 def main() -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -40,7 +53,8 @@ def main() -> None:
     from matplotlib.colors import TwoSlopeNorm
     from matplotlib.patches import Polygon as MplPoly
 
-    zones = json.loads((_INTERIM / "zones.geojson").read_text())
+    plt.rcParams["hatch.linewidth"] = 0.6
+    zones = _simplify(json.loads((_INTERIM / "zones.geojson").read_text()))
     subs = json.loads((_INTERIM / "uib_subbasins.geojson").read_text())
     tr = pd.read_csv(_REPO / "reports" / "tables" / "trends.csv")
 
@@ -49,49 +63,53 @@ def main() -> None:
     norm = TwoSlopeNorm(vcenter=0.0, vmin=-vmax, vmax=vmax)
     cmap = plt.cm.RdBu
 
-    fig, axes = plt.subplots(1, 3, figsize=(7.2, 3.0), dpi=300)
+    # shared extent from the sub-basin outlines (all panels aligned)
+    allxy = np.vstack([np.array(r) for f in subs["features"]
+                       for r in _rings(f["geometry"])])
+    xlim = (allxy[:, 0].min(), allxy[:, 0].max())
+    ylim = (allxy[:, 1].min(), allxy[:, 1].max())
+
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.9), dpi=300)
     n_sig_total = 0
     for ax, period in zip(axes, PERIODS):
         slope = dict(zip(tr[tr["period"] == period]["zone_id"],
                          tr[tr["period"] == period]["sen_slope_per_yr"]))
         sig = dict(zip(tr[tr["period"] == period]["zone_id"],
                        tr[tr["period"] == period]["significant"]))
-        # sub-basin outlines for context
-        for f in subs["features"]:
-            for ring in _rings(f["geometry"]):
-                ax.add_patch(MplPoly(np.array(ring), closed=True, fill=False,
-                                     ec="0.7", lw=0.3, zorder=1))
         patches, colors, sigpatches = [], [], []
         for f in zones["features"]:
             z = f["properties"]["zone_id"]
+            if z not in slope:              # only the 38 trend zones are drawn
+                continue
             for ring in _rings(f["geometry"]):
-                xy = np.array(ring)
-                if z in slope:
-                    patches.append(MplPoly(xy, closed=True))
-                    colors.append(slope[z])
-                    if bool(sig.get(z, False)):
-                        sigpatches.append(MplPoly(xy, closed=True))
-                else:
-                    ax.add_patch(MplPoly(xy, closed=True, fc="0.9", ec="0.6",
-                                         lw=0.2, zorder=2))
-        pc = PatchCollection(patches, cmap=cmap, norm=norm, ec="0.4", lw=0.2, zorder=3)
+                patches.append(MplPoly(np.array(ring), closed=True))
+                colors.append(slope[z])
+                if bool(sig.get(z, False)):
+                    sigpatches.append(MplPoly(np.array(ring), closed=True))
+        pc = PatchCollection(patches, cmap=cmap, norm=norm, ec="0.5", lw=0.15, zorder=2)
         pc.set_array(np.array(colors))
         ax.add_collection(pc)
-        if sigpatches:
+        if sigpatches:                      # visible hatch + bold outline
             ax.add_collection(PatchCollection(
-                sigpatches, facecolor="none", hatch="////", ec="k", lw=0.0, zorder=4))
+                sigpatches, facecolor="none", hatch="xxx", ec="k", lw=0.6, zorder=4))
+        # only the 11 sub-basin borders for context (thin grey)
+        for f in subs["features"]:
+            for ring in _rings(f["geometry"]):
+                ax.add_patch(MplPoly(np.array(ring), closed=True, fill=False,
+                                     ec="0.6", lw=0.35, zorder=3))
         n_sig = int(sum(bool(v) for v in sig.values()))
         n_sig_total += n_sig
-        ax.set_title(f"{period}  (p<0.05: {n_sig})", fontsize=7)
+        ax.set_title(f"{period}  (raw p<0.05: {n_sig})", fontsize=7)
+        ax.set_xlim(*xlim); ax.set_ylim(*ylim)
         ax.set_aspect("equal"); ax.axis("off")
-        ax.autoscale_view()
 
     sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm); sm.set_array([])
-    cb = fig.colorbar(sm, ax=axes, fraction=0.025, pad=0.02)
+    cb = fig.colorbar(sm, ax=axes, fraction=0.02, pad=0.015)
     cb.set_label("Sen's slope (SCF yr$^{-1}$)", fontsize=7)
     cb.ax.tick_params(labelsize=6)
     fig.suptitle("Per-zone SCF trend 2001-2024 (hatched = raw p<0.05; "
-                 "NONE survive BH-FDR)", fontsize=7.5, y=0.98)
+                 "NONE survive BH-FDR)", fontsize=7.5, y=1.00)
+    fig.subplots_adjust(left=0.01, right=0.9, top=0.9, bottom=0.01, wspace=0.03)
     fig.savefig(_FIGS / "zone_trend_map.png", bbox_inches="tight")
     plt.close(fig)
     print(f"saved zone_trend_map.png; hatched (raw p<0.05) across 3 periods: "
