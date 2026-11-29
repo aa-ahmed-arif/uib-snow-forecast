@@ -14,7 +14,10 @@ SVR (+ optional LSTM) against persistence and climatology baselines.
 - No leakage: features for origin month t use only data up to and including t.
 - Climatology, scalers and encoders are fit on training years only, inside each fold.
 - Test set = 2019-2024. Do not use it for tuning, feature selection or early stopping.
-- Imputed SCF months (scf_imputed == 1) are excluded from evaluation metrics.
+- Imputed SCF (scf_imputed == 1) is never a training TARGET and never evaluated;
+  it MAY appear as a lagged INPUT feature, with its imputed flag as a feature.
+- Band-5 (>6000 m) targets in Dec-Feb are excluded as targets and from metrics
+  (winter under-sampling); still usable as inputs. See config target_exclusions.
 - Setup F (forecast) vs setup D (diagnostic, sees target-month climate) are separate;
   only setup D powers the scenario twin.
 - All paths/dates/thresholds come from config.yaml, never hard-coded.

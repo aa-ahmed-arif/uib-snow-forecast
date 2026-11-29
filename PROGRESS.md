@@ -54,6 +54,32 @@ passed.
    expected by chance** — **none survive Benjamini-Hochberg FDR** correction (min
    adjusted p = 0.98); the 24-year record is short for trend detection.
 
+**Phase 5 — Features, splits, baselines, leakage tests — COMPLETE.**
+- **Features** (`src/features.py`): rows = in_model zone × origin t × lead h∈{1,2,3},
+  target scf(t+h); **32,832 rows, 88.3% eligible**. Setup F = **58** features
+  (snow lags+flags, calendar, temp value/anomaly/degree-months, precip + water-year
+  cumulative, SWE+Δ, terrain, basin one-hot, interactions). Setup D (twin-only) =
+  **68** (adds target-month temp/precip, never target-month SWE/snowfall). Input
+  anomalies use the fixed 2001–2018 baseline; `FoldClimatology` adds target
+  climatology + `y_anom` fit on train-fold good months only.
+- **Splits** (`src/splits.py`): test = targets 2019–2024 (untouched); CV =
+  expanding-window year-blocked, val 2014–2018 each trained on earlier years;
+  LOYO helper (drop Y and Y+1) for Phase 7. Eligible rows/lead: ~7,200 train,
+  2,051 cv-val, 2,464 test.
+- **Baselines** (`src/baselines.py`, test RMSE): persistence 0.16/0.26/0.33
+  (h=1/2/3), climatology **0.108** (flat), **damped anomaly 0.096/0.108/0.109 —
+  best**. Damped beats persistence by **69–85%** skill and climatology by **+17%
+  in Oct–Mar at h=1**, but ≈0 in the Apr–Sep melt season. ρ (per lead×band, LS,
+  clipped [0,1]) falls with lead and rises with band (B5 0.52→0.12). CV≈test (no
+  overfit). → `reports/tables/baselines.csv`, `rho_by_lead_band.csv`.
+- **Leakage** (`tests/test_no_leakage.py`, 5 tests pass): future-perturbation
+  leaves Setup-F features unchanged (0 diffs); no test target in any fold; fold
+  climatology varies and excludes years ≥ val/test; F has no target-month climate,
+  D does; ineligible targets never trained/evaluated. `pytest -q` → **13 passed**.
+- **Noted (accepted):** Phase 4 imputation climatology used 2001–2018, so imputed
+  INPUT values inside CV folds carry slight information from later train years —
+  acceptable for tuning; the 2019–2024 test set is clean.
+
 ### Phase 2 — 2010 test results (schema FINAL)
 - Asset `…/uib/snow_2010` (TABLE, 504 rows = 42 zones × 12 months); task
   `ZB3HX6NHTR7HRRQ7A7C3PXWH`, COMPLETED, **4,583 EECU-s (~1.27 EECU-h)**, 133 s.
@@ -132,8 +158,15 @@ headwaters central · 11 Senge Zangbo source (Gar).
   climatology, imputed count matches report.
 - **reports/tables/** — `quality_report.csv`, `missingness_report.csv`,
   `summary_stats.csv`, `trends.csv`.
-- **reports/figures/eda_*.png** — 7 EDA figures (300 dpi, 3.5 in).
-- **.gitignore / config.yaml** — raw CSVs tracked; Phase 3 driver datasets added.
+- **reports/figures/eda_*.png** — 7 EDA figures (300 dpi, 3.5 in; heatmap NaN=grey).
+- **src/features.py** — Setup F/D feature rows + `FoldClimatology` (fit-on-train).
+- **src/splits.py** — test / expanding-CV / LOYO splits by target date.
+- **src/baselines.py** — persistence, climatology, damped-anomaly baselines + run.
+- **src/evaluate.py** — RMSE/MAE/R²/bias/NSE + skill scores, grouped metrics.
+- **tests/test_no_leakage.py** — 5 leakage tests (required by CLAUDE.md).
+- **reports/tables/baselines.csv**, **rho_by_lead_band.csv**.
+- **.gitignore / config.yaml** — raw CSVs tracked; driver datasets +
+  `target_exclusions` added. **CLAUDE.md** — imputed-target / B5-winter rules.
 
 ## 3. Checks passed / failed
 - **Build (level 6, 7500 km² merge, 2 endorheic units excluded)** — **11
@@ -155,14 +188,11 @@ headwaters central · 11 Senge Zangbo source (Gar).
     `hybas_ids`); fixed to a comma-separated string and re-run.
 
 ## 4. Next step
-**Phase 5 — Features, splits, baselines, leakage tests.** Build forecast features
-(setup F) from `data/processed/panel.parquet` with no leakage (features for origin
-month t use data ≤ t), time-blocked CV with climatology/scalers fit on train folds
-only, test = 2019–2024 held out, persistence + climatology baselines, and
-`tests/test_no_leakage.py` (does not exist yet). Use `in_model` zones; exclude
-`scf_imputed==1` months from evaluation metrics.
-EECU spent ≈ **32 EECU-h** productive (snow 30.35 + drivers 1.69) + ~1.3 wasted, of
-the 150 cap. (Phases 2–4 add no further GEE compute.)
+**Phase 6 — Models + Optuna tuning.** Ridge, RF, XGBoost, SVR (+ optional LSTM) on
+Setup-F features, tuned with Optuna on the expanding-window CV folds only (scalers
+fit per fold, `random_state=42`), targets compared both ways (`y` scf and `y_anom`
++ clim), beating the damped-anomaly baseline. Test (2019–2024) stays untouched
+until the final run. No further GEE compute (≈ **32 EECU-h** of 150 used).
 
 ## 5. Decisions / limitations to know
 - **Level / threshold (rule #3).** Level scan after 1500 km² merge: L5→3, L6→25,
@@ -199,6 +229,13 @@ the 150 cap. (Phases 2–4 add no further GEE compute.)
   2005-02, 2008-01, 2011-02, 2012-02, 2013-02, 2017-01, 2019-02, 2020-01 — all
   deep-winter Jan/Feb with heavy cloud despite full imagery. Handled by Phase 4's
   per-zone `min_valid_frac` / `scf_imputed` rule (done).
+- **B5 winter decision + target rules (Phase 5+).** Diagnosis: the B5 Jan dip is
+  in the observed data (not imputation), driven by very low winter valid_frac
+  (Jan 0.19, Feb 0.16) and concentrated in the arid eastern basins (3,6,9,10,11);
+  western Karakoram B5 is high or unobserved. **Decision: option (b)** — exclude
+  **B5 Dec-Feb** as a training target and from metrics (input-only). General rule:
+  **imputed SCF is never a target/evaluated, but may be a lagged input with its
+  flag.** Both encoded in `config.yaml target_exclusions` and CLAUDE.md.
 - **One FAILED snow_2010 task (1 s) is expected** — it was a duplicate launched
   with the 2007–2024 batch over the already-existing `snow_2010` asset; it failed
   instantly at validation (no compute). The real snow_2010 asset is intact.

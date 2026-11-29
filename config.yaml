@@ -50,6 +50,18 @@ datasets:
   chirps: "UCSB-CHG/CHIRPS/DAILY"             # daily precip mm; summed to monthly
   era5_land_monthly: "ECMWF/ERA5_LAND/MONTHLY_AGGR"
 
+# --- Modelling target rules (Phase 5+) ---
+# A target is EVALUATED/TRAINED-ON only if it is eligible. Ineligible targets may
+# still be used as lagged INPUT features (with their scf_imputed flag as a feature).
+target_exclusions:
+  # Imputed SCF (scf_imputed==1) is never a training target nor evaluated.
+  imputed_not_target: true
+  # Band 5 (>6000 m) in Dec-Feb: excluded as target and from metrics (winter
+  # low-sun/cloud under-sampling; see PROGRESS Phase 4 B5 diagnosis). Input-only.
+  exclude_target_band_months:
+    - band: 5
+      months: [12, 1, 2]
+
 # --- Export targets (GEE asset ids) ---
 assets:
   folder: "projects/uib-snow-forecast/assets/uib"
