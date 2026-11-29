@@ -3,6 +3,11 @@
 _Last updated: 2026-11-29_
 
 ## 1. Current status
+**Phase 8 — explainability + trend maps — COMPLETE. Phase 9 — scenario twin —
+COMPLETE** (monotone twin adopted, tables/figures, Streamlit app, tests). Phase 8:
+SHAP, zone + pixel SCF-trend maps (see §1b). Phase 9: Setup-D XGB warming-sensitivity
+twin + app (see §1c). `pytest -q` → **19 passed**.
+
 **Phase 7 — Final test + diagnostics — COMPLETE** (test run once; bias diagnostic;
 LOYO cross-check). Key result: the CV ranking did **not** generalise — **no ML model
 reliably beats the damped-anomaly baseline** on the 2019–2024 test (SVR, the CV
@@ -320,7 +325,7 @@ p<0.05 and NONE survive BH-FDR** — the no-trend finding holds spatially; there
 coherent region of significant gain or loss. → `reports/figures/zone_trend_map.png`
 (double-column).
 
-**Phase 8.3 — Pixel-level trend map (GEE): COST TEST only.**
+**Phase 8.3 — Pixel-level SCF trend map (GEE): full job RUN.**
 Cost test (year 2010, task `GSTN2QFSKHQBCT2FDEVEUZHE`): 460 EECU-s = 0.128 EECU-h/yr
 → projected ~3.1 EECU-h. **Full job RUN and APPROVED** (`gee/pixel_trend_full.py`,
 task `4TSCCI6N2GXG36V7PSP3SH57`): per-pixel Mar–Sep mean SCF 2001–2024 at 1 km
@@ -336,6 +341,37 @@ over the 11 sub-basin outlines; cost-test asset deleted.
   60.9% of pixels negative, median tau −0.07** — a faint, spatially diffuse decline
   with no significant structure, fully consistent with the zone-level no-trend
   result. (MODIS extends beyond the basin; the map is masked to the UIB polygon.)
+
+## 1c. Phase 9 — warming-sensitivity scenario twin (`src/scenario.py`)
+**Descriptive, not a forecast/projection.** Setup-D XGB h=1, refit on **all 2001–2024**
+with fixed hyperparameters (no tuning/selection/early-stopping). The reported twin
+**skill — test RMSE 0.085 — is from the 2001–2018 model** (Phase 7); this all-years
+model is for the sensitivity surface only. Scenario = shift ONLY target-month TC + ERA5
+temperatures by ΔT∈{0,0.5,1,1.5,2} °C, recompute all 7 temperature-derived features
+(`tgt_tc_tmean/tmax/tmin`, `tgt_era5_t2m`, both anoms shift by ΔT; `tgt_pdm_tc_fwd`
+recomputed as `clip(Tmean+ΔT,0)`); snow/SWE/precip/origin-month inputs held observed.
+- **Monotonicity:** 18.8% of rows show SCF *rising* with +2 °C (unphysical; B1 35%,
+  B4 9%). **>10% → trained the monotone variant** (`monotone_constraints=−1` on all 7
+  temp features), evaluated on **CV + LOYO only**: CV RMSE 0.0774→**0.0785**, LOYO
+  0.0775→**0.0784** (both +~1.3%, within the 2% tolerance) → **monotone ADOPTED** as
+  the scenario model (`models/D_xgb_h1_scenario.joblib`). The `test_scenario.py`
+  monotone test confirms it never increases SCF with ΔT.
+- **Extrapolation:** 11.8% of rows at +1 °C / 27.3% at +2 °C have target-month T+ΔT
+  beyond that zone-month's 2001–2024 range (trees flatten there) — flagged in the app.
+- **Robustness:** all-years vs 2001–2018 ΔSCF/°C heatmaps agree (corr **0.92**,
+  max|Δ| 0.019).
+- **Sensitivity (ΔSCF per °C, bootstrap 5–95%):** B1 −0.009 [−0.010,−0.008], B2 −0.016,
+  B3 −0.016, B4 −0.023, B5 **−0.024** [−0.027,−0.021] — high bands lose the most snow
+  per degree; spreads are tight.
+- **UIB snow-covered-area change** (ΔSCF × zone area, by target month): losses peak in
+  winter (Jan **−7,571 km²** at +1 °C, −13,567 at +2 °C) and are smallest in late
+  summer (Aug −2,299 / −3,747 km²); ~linear in ΔT.
+- **App** (`app/streamlit_app.py`): sub-basin/year/target-month/ΔT controls; baseline
+  vs scenario SCF per band (bootstrap error bars), zone ΔSCF map, region SCA change
+  (km²), extrapolation badge, "not a projection" banner; joblib load, no training.
+- Outputs: `reports/tables/scenario_{monotonicity,extrapolation,dSCF_per_degC_allyears,
+  dSCF_per_degC_2001_2018,sca_change_by_month,bootstrap_spread}.csv`,
+  `reports/figures/scenario_{dSCF_heatmap,sca_change}.png`. **`pytest -q` → 19 passed.**
 
 ### Phase 2 — 2010 test results (schema FINAL)
 - Asset `…/uib/snow_2010` (TABLE, 504 rows = 42 zones × 12 months); task
@@ -438,6 +474,12 @@ headwaters central · 11 Senge Zangbo source (Gar).
 - **gee/pixel_trend_full.py** — full 2001–2024 per-pixel Sen's-slope job (batch export
   → NPY download → figure). → `data/interim/pixel_trend.npy`,
   `reports/figures/pixel_trend_map.png`.
+- **src/scenario.py** — Phase 9 scenario twin (refit all-years, ΔT perturbation,
+  monotonicity/extrapolation, monotone CV/LOYO decision, bootstrap, heatmap + SCA).
+  → `models/D_xgb_h1_scenario.joblib`, `scenario_*.csv`, `scenario_*.png`.
+- **app/streamlit_app.py** — interactive warming-sensitivity explorer (joblib, no
+  training). **tests/test_scenario.py** — ΔT=0 exactness, temp-only change, monotone.
+- **README.md** — Phase 9 scenario/app run instructions added.
 - **reports/tables/** — `best_params.csv`, `cv_results.csv`, `target_ablation.csv`,
   `optuna_trials.csv`, `cv_model_vs_baseline_{pooled,by_group}.csv`,
   `test_results_{pooled,by_group}.csv`, `test_significance.csv`, `test_run_log.csv`.
@@ -466,15 +508,16 @@ headwaters central · 11 Senge Zangbo source (Gar).
     `hybas_ids`); fixed to a comma-separated string and re-run.
 
 ## 4. Next step
-**Test + bias diagnostic + LOYO all DONE (Phase 7).** The modelling story is settled:
-damped-anomaly is the recommended forecast; ML gives only marginal, non-significant
-gains at h=1; the CV edge was tuning-period overfit (confirmed by both the test set
-and LOYO). Remaining: (a) write-up — finalise paper figures/tables and the
-CV-overfitting narrative; (b) optional **Setup-D scenario twin** (the one modelling
-avenue with real, generalising skill — 0.085 vs 0.110 — for a diagnostic/what-if
-story, clearly labelled non-forecast). No further GEE compute (≈ **32 EECU-h** of
-150 used). **Note:** the 2019–2024 test set is spent — any model revisiting would
-need a fresh untouched design, so I will not retune without an explicit new plan.
+**Phases 7–8 DONE; Phase 9 (scenario twin) IN PROGRESS.** Modelling story settled:
+damped-anomaly is the recommended forecast; ML gains are marginal/non-significant and
+CV-overfit (test + LOYO). Phase 8 added SHAP + zone/pixel trend maps. GEE spend now
+**≈ 36 EECU-h of 150** (pixel Sen's-slope job 3.95 EECU-h). **Phase 9 DONE:** Setup-D
+XGB warming-sensitivity twin (h=1, monotone variant adopted), refit on all 2001–2024
+with fixed hyperparameters (descriptive — reported twin skill 0.085 is from the
+2001–2018 model); monotonicity/extrapolation checks, bootstrap spread, ΔSCF/°C heatmap,
+UIB snow-covered-area change, and a Streamlit app (`app/streamlit_app.py`). The
+2019–2024 test set is spent — no retuning without a fresh design. **Remaining:** paper
+write-up (figures/tables are all generated) and any final polish you direct.
 
 ## 5. Decisions / limitations to know
 - **Level / threshold (rule #3).** Level scan after 1500 km² merge: L5→3, L6→25,
