@@ -1,0 +1,2 @@
+timestamp,git_commit,methods,n_rows_common
+2026-11-29T23:37:30,e432e1611ee4,persistence+climatology+damped_anomaly+ridge+rf+xgb+svr+ensemble,7392

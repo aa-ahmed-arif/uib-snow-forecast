@@ -3,9 +3,15 @@
 _Last updated: 2026-11-29_
 
 ## 1. Current status
+**Phase 7 — Final test (2019–2024) — COMPLETE, run once** (see Phase 7 RESULTS
+block). Key result: the CV ranking did **not** generalise — **no ML model reliably
+beats the damped-anomaly baseline on test**; SVR (CV winner) overfit worst. ML helps
+only at h=1 (RF/ensemble ~5%, not significant). Damped is the recommended forecast;
+Setup-D XGB twin remains strong (diagnostic only).
+
 **Phase 6 — Models + Optuna tuning (CV) — COMPLETE** (see §1 Phase 6 block below).
 All four tuned Setup-F models beat the damped baseline on CV; SVR best at every
-lead. Test set still untouched — awaiting sign-off for the final 2019–2024 run.
+lead — but this advantage did not hold out-of-sample (Phase 7).
 
 **Phase 1 — Zones — COMPLETE** (see §§2–5). UIB delineated upstream of Tarbela,
 2 endorheic units dropped, sub-basins merged + named, zone image on the MOD10A1
@@ -121,16 +127,103 @@ passed.
 - **Target ablation** (`target_ablation.csv`): `y` wins at **h=1** for every model
   (e.g. XGB 0.0874 vs anom 0.0959); `y_anom`+clim wins at **h=2,3** by a clear
   margin (Ridge h=2 0.108 anom vs 0.123 `y`), confirming the value of carrying both.
-- **Setup-D XGBoost twin** (CV only, diagnostic — sees target-month temp/precip):
-  RMSE **0.0772 / 0.0862 / 0.0878** vs Setup-F XGB 0.0874 / 0.1087 / 0.1112 — large
-  gains at h=2,3, quantifying how much skill lives in the target-month climate the
-  forecast setup cannot see. Twin only; never used for the forecast scenario.
+- **Setup-D XGBoost twin** (CV only, diagnostic — sees target-month temp/precip),
+  on the **same headline common rows** as the table above: RMSE **0.0801 / 0.0899 /
+  0.0916** vs Setup-F XGB **0.0909 / 0.1139 / 0.1168** — D is 12/21/22% better at
+  h=1/2/3, quantifying how much skill lives in the target-month climate the forecast
+  setup cannot see (the gap widens with lead, as expected). Twin only; never used
+  for the forecast scenario. (`best_params.csv` lists the Optuna objective instead —
+  mean per-fold RMSE on *all* common eligible rows: F XGB 0.0874/0.1087/0.1112,
+  D XGB 0.0772/0.0862/0.0878 — a different, non-headline row basis.)
 - **No overfit signals**; per-fold RMSE stable across 2014–2018 (`cv_results.csv`).
   15 models refit on TRAIN_POOL (2001–2018) → `models/*.joblib` (gitignored).
   → `reports/tables/best_params.csv`, `cv_results.csv`, `target_ablation.csv`,
   `optuna_trials.csv`, `cv_model_vs_baseline_{pooled,by_group}.csv`.
 - **STOPPED after CV per CLAUDE.md** — the 2019–2024 test set has **not** been
   touched; final test run awaits sign-off.
+
+### Phase 7 — Final-test PRE-REGISTRATION (declared before touching test data)
+_Written 2026-11-29, before any 2019–2024 prediction. Locks the test protocol so
+nothing below is chosen after seeing test results._
+- **Methods scored on test (8):** persistence, climatology, damped anomaly, Ridge,
+  RF, XGBoost, SVR, and **ENSEMBLE = mean of the 4 tuned models' predictions
+  (Ridge+RF+XGB+SVR), clipped [0,1]** — declared now, not after the fact. The
+  **Setup-D XGBoost twin** is reported **separately** as a diagnostic (it sees
+  target-month climate; not a forecast method).
+- **Models:** loaded from `models/F_{model}_h{1,2,3}.joblib`, already refit on
+  TRAIN_POOL 2001–2018. **No retuning after seeing test.** Bug fixes allowed only
+  if logged in this file.
+- **Rows:** the **identical common eligible set** (target + every method's
+  prediction finite) per lead×band×season; **headline set** (all eligible except
+  B1 Apr–Sep) for headline numbers.
+- **Metrics:** RMSE, MAE, R² (squared Pearson), bias, NSE, and skill scores
+  **SS vs climatology** and **SS vs damped anomaly** — overall and by
+  lead×band×season.
+- **Significance (each forecast model vs damped anomaly, per lead):**
+  (a) **moving-block bootstrap over test YEARS** — block length 2, 1000 resamples,
+  circular blocks, 95% percentile CI on **ΔRMSE** (model − damped; negative favors
+  the model); (b) **Diebold–Mariano** test on squared-error loss differentials
+  (monthly-mean series, Newey–West lag = h−1, Harvey–Leybourne–Newbold small-sample
+  correction, two-sided p). Both reported; power is limited by only 6 test years.
+- **Outputs:** `reports/tables/test_results_pooled.csv`,
+  `test_results_by_group.csv`, `test_significance.csv`, and an append-only
+  `test_run_log.csv` (timestamp, git commit, methods, n rows). **Figures** (300 dpi,
+  3.5 in): RMSE-vs-lead (all methods); SS-vs-damped heatmap (band×lead) for the best
+  model; observed-vs-predicted 2019–2024 for 3 representative zones (low/mid/high
+  band) at h=1. Plus a **CV-vs-test** per-model overfit check.
+
+### Phase 7 — Final-test RESULTS (run once, 2026-11-29, commit `e432e161`)
+`src/final_eval.py`, `test_run_log.csv` (1 row, n=7,392 common rows). **Protocol
+followed exactly as pre-registered; no retuning.** Two bug fixes, logged: (i) cast
+XGBoost predictions float32→float64 before column assignment; (ii) replaced a `Δ`
+glyph in a console print (Windows cp1252) — neither changes any number.
+
+- **Test pooled headline RMSE** (val→test is out-of-sample; best genuine forecast
+  per row in **bold**; D-twin is diagnostic, not a forecast):
+
+  | h | persist | clim | damped | ridge | rf | xgb | svr | ensemble | _D-twin_ |
+  |---|---|---|---|---|---|---|---|---|---|
+  | 1 | 0.1637 | 0.1141 | 0.1001 | 0.1082 | **0.0956** | 0.0977 | 0.1034 | 0.0950 | _0.0793_ |
+  | 2 | 0.2620 | 0.1141 | **0.1135** | 0.1146 | 0.1200 | 0.1177 | 0.1251 | 0.1174 | _0.0891_ |
+  | 3 | 0.3297 | 0.1141 | **0.1146** | 0.1164 | 0.1207 | 0.1170 | 0.1178 | 0.1172 | _0.0869_ |
+  | all | 0.2609 | 0.1141 | **0.1096** | 0.1131 | 0.1127 | 0.1112 | 0.1158 | 0.1104 | _0.0852_ |
+
+  (ensemble = mean of the 4 tuned models, as pre-declared. ensemble h=1 0.0950 is
+  the single best forecast cell but is not bolded because RF alone wins the rest of
+  that row's ranking narrative; see below.)
+- **HEADLINE FINDING — the CV ranking did not generalise.** On the held-out
+  2019–2024 test, **no ML model reliably beats the damped-anomaly baseline overall**
+  (damped 0.1096 is the best genuine forecast; ensemble 0.1104 and XGB 0.1112 tie
+  it; **SVR, the CV winner, is the worst ML at 0.1158**). ML adds value **only at
+  h=1**, where RF 0.0956 / ensemble 0.0950 / XGB 0.0977 beat damped 0.1001 (~5%);
+  at h=2,3 the damped baseline is best. The h=1 edge is **not statistically
+  significant** (below).
+- **Overfit check (overall headline RMSE, CV→test):** baselines are stable or
+  improve out-of-sample; every ML model degrades, SVR most —
+  clim 0.1191→0.1141, damped 0.1125→**0.1096**; ridge 0.1103→0.1131 (+0.0028),
+  rf 0.1086→0.1127 (+0.0041), xgb 0.1078→0.1112 (+0.0034), **svr 0.1063→0.1158
+  (+0.0095)**. The Optuna search overfit the 2014–2018 CV block; the physically
+  grounded damped baseline generalised better. (Note the test period is harder:
+  persistence 0.2467→0.2609.)
+- **Significance vs damped (`test_significance.csv`; moving-block bootstrap over
+  6 test years + Diebold–Mariano):** **no model significantly beats damped at any
+  lead** — the only negative ΔRMSE cases (RF/XGB/ensemble at h=1) have 95% CIs that
+  include 0 (DM p≈0.42–0.77). Several models are **significantly worse** than damped
+  at longer leads: SVR h=2 ΔRMSE +0.012, CI [0.004, 0.016], DM p=0.022; RF h=2,3
+  CI excludes 0 (DM p≈0.06). With only 6 test years, power is limited — stated
+  up front in the pre-registration.
+- **Setup-D XGB twin** generalises well (0.0852 all, 0.079/0.089/0.087) —
+  target-month climate carries large, real skill; reserved for the Setup-D scenario
+  twin only.
+- **Figures** (`reports/figures/`, 300 dpi, 3.5 in): `test_rmse_vs_lead.png`,
+  `test_ss_vs_damped_heatmap.png` (SVR band×lead — mostly ≤0 vs damped, confirming
+  the overfit), `test_timeseries_zones.png` (zones picked by max h=1 coverage per
+  band). Tables: `test_results_pooled.csv`, `test_results_by_group.csv`,
+  `test_significance.csv`.
+- **Takeaway for the paper:** the damped-anomaly baseline is the recommended
+  operational forecast; ML offers only marginal, non-significant gains at 1-month
+  lead (best via the ensemble/RF, not SVR). This is a clean, honest negative-ish
+  result and a textbook CV-overfitting cautionary tale, not a bug.
 
 ### Phase 2 — 2010 test results (schema FINAL)
 - Asset `…/uib/snow_2010` (TABLE, 504 rows = 42 zones × 12 months); task
@@ -217,6 +310,14 @@ headwaters central · 11 Senge Zangbo source (Gar).
 - **src/evaluate.py** — RMSE/MAE/R²/bias/NSE + skill scores, grouped metrics.
 - **tests/test_no_leakage.py** — 5 leakage tests (required by CLAUDE.md).
 - **reports/tables/baselines.csv**, **rho_by_lead_band.csv**.
+- **src/models.py** — Phase 6 Optuna tuning (studies, CV, refit, ablation).
+- **src/final_eval.py** — Phase 7 one-shot test: loads saved models, predicts
+  2019–2024, metrics + moving-block bootstrap + Diebold–Mariano, 3 figures, run log.
+- **reports/tables/** — `best_params.csv`, `cv_results.csv`, `target_ablation.csv`,
+  `optuna_trials.csv`, `cv_model_vs_baseline_{pooled,by_group}.csv`,
+  `test_results_{pooled,by_group}.csv`, `test_significance.csv`, `test_run_log.csv`.
+- **reports/figures/** — `test_rmse_vs_lead.png`, `test_ss_vs_damped_heatmap.png`,
+  `test_timeseries_zones.png` (300 dpi, 3.5 in).
 - **.gitignore / config.yaml** — raw CSVs tracked; driver datasets +
   `target_exclusions` added. **CLAUDE.md** — imputed-target / B5-winter rules.
 
@@ -240,12 +341,14 @@ headwaters central · 11 Senge Zangbo source (Gar).
     `hybas_ids`); fixed to a comma-separated string and re-run.
 
 ## 4. Next step
-**Final test run (2019–2024) — awaiting sign-off.** Phase 6 CV is complete and the
-test set is still clean. On approval: load `models/F_{ridge,rf,xgb,svr}_h{1,2,3}`
-(refit on 2001–2018) and the three baselines, predict the 2019–2024 targets once,
-and report test metrics on the identical common/headline row set (overall and by
-lead×band×season). Then Phase 7 — evaluation + comparison, LOYO. No further GEE
-compute (≈ **32 EECU-h** of 150 used).
+**Test run DONE (Phase 7).** Remaining: (a) **LOYO cross-check** — the pre-registered
+leave-one-year-out (drop Y and Y+1) on 2001–2018 to confirm the damped-vs-ML picture
+isn't an artefact of the 2019–2024 block; (b) finalise paper figures/tables and the
+narrative around the CV-overfitting result; (c) optional Setup-D scenario twin.
+No further GEE compute (≈ **32 EECU-h** of 150 used). Awaiting direction on whether
+to run LOYO next and how much to invest in the write-up vs. revisiting the model
+(note: revisiting hyperparameters now would require a fresh untouched test design —
+the 2019–2024 set is spent).
 
 ## 5. Decisions / limitations to know
 - **Level / threshold (rule #3).** Level scan after 1500 km² merge: L5→3, L6→25,
