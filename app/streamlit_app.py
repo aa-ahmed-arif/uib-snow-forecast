@@ -22,6 +22,7 @@ sys.path.insert(0, str(_REPO))
 
 from src import scenario  # noqa: E402
 from src.preprocess import load_panel  # noqa: E402
+from src.trend_maps import _simplify  # noqa: E402
 
 st.set_page_config(page_title="UIB snow warming sensitivity", layout="wide")
 LABEL = ("Model sensitivity of next month's snow cover to a warmer month, given "
@@ -33,7 +34,7 @@ def _load():
     panel = load_panel()
     twin = scenario.load_scenario_twin(panel)
     rows = scenario.rows_for(panel, twin)
-    zones = json.loads((_REPO / "data" / "interim" / "zones.geojson").read_text())
+    zones = _simplify(json.loads((_REPO / "data" / "interim" / "zones.geojson").read_text()))
     zt = pd.read_csv(_REPO / "reports" / "tables" / "zone_table.csv")
     areas = dict(zip(zt["zone_id"], zt["area_km2"]))
     boot = pd.read_csv(_REPO / "reports" / "tables" / "scenario_bootstrap_spread.csv")
@@ -60,7 +61,8 @@ st.info(LABEL + ("  (monotone-constrained twin)" if twin.get("monotone") else ""
 # ---- sidebar ----
 st.sidebar.header("Scenario")
 region = st.sidebar.selectbox("Sub-basin", ["All UIB"] + [names[b] for b in sorted(names)])
-year = st.sidebar.selectbox("Year", sorted(rows["target_year"].unique()), index=0)
+yrs = sorted(int(y) for y in rows["target_year"].dropna().unique())
+year = st.sidebar.selectbox("Year", yrs, index=(yrs.index(2010) if 2010 in yrs else 0))
 month = st.sidebar.selectbox("Target month", list(range(1, 13)), index=3)
 dT = st.sidebar.slider("Warming ΔT (°C)", 0.0, 3.0, 1.0, 0.5)
 
@@ -106,6 +108,10 @@ with c1:
     ax.set_xticks(x); ax.set_xticklabels([f"B{int(b)}" for b in gb.index])
     ax.set_ylabel("mean SCF"); ax.set_ylim(0, 1); ax.legend(frameon=False)
     st.pyplot(fig)
+    st.caption("Error bars = bootstrap 5–95% ΔSCF/°C × ΔT. The extrapolation badge "
+               "above flags when target-month temperature + ΔT leaves the 2001–2024 "
+               "observed range for a zone-month, where the tree twin flattens and is "
+               "least reliable.")
 
 # ---- zone map coloured by ΔSCF ----
 with c2:

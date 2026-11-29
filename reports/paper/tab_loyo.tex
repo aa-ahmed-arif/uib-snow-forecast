@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\caption{LOYO mean dRMSE vs damped anomaly, by year-group and lead (negative favours the model).}
+\label{tab:loyo}
+\begin{tabular}{llrrr}
+\toprule
+Group & Model & h=1 & h=2 & h=3 \\
+\midrule
+tuning\_2014\_2018 & ensemble & -0.0121 & -0.0034 & -0.0015 \\
+tuning\_2014\_2018 & rf & -0.0081 & -0.0017 & 0.0003 \\
+tuning\_2014\_2018 & ridge & -0.0008 & -0.0016 & -0.0016 \\
+tuning\_2014\_2018 & svr & -0.0119 & -0.0032 & -0.0017 \\
+tuning\_2014\_2018 & xgb & -0.0092 & -0.0009 & -0.0002 \\
+untouched\_2003\_2013 & ensemble & -0.0010 & -0.0010 & 0.0002 \\
+untouched\_2003\_2013 & rf & 0.0027 & 0.0018 & 0.0028 \\
+untouched\_2003\_2013 & ridge & 0.0107 & 0.0003 & 0.0003 \\
+untouched\_2003\_2013 & svr & -0.0014 & 0.0005 & 0.0005 \\
+untouched\_2003\_2013 & xgb & 0.0015 & -0.0002 & 0.0006 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -373,6 +373,37 @@ recomputed as `clip(Tmean+ΔT,0)`); snow/SWE/precip/origin-month inputs held obs
   dSCF_per_degC_2001_2018,sca_change_by_month,bootstrap_spread}.csv`,
   `reports/figures/scenario_{dSCF_heatmap,sca_change}.png`. **`pytest -q` → 19 passed.**
 
+**Phase 9.1 — twin physical-plausibility diagnostic (report only).** ΔSCF/°C vs
+climatological target-month TC Tmean, per zone×month, coloured by band
+(`reports/figures/scenario_sensitivity_vs_tmean.png`). Mean ΔSCF/°C by Tmean bin
+(monotone / unconstrained): **Tmean<−8 °C −0.028 / −0.022; −8…+4 °C −0.022 / −0.017;
+>+4 °C −0.008 / −0.005.**
+- **The surface does NOT show the physical signature** (a peak near 0 °C fading well
+  below freezing). Sensitivity is instead **largest in the coldest, high-elevation
+  zone-months and smallest in the warmest** — the opposite of a melt response.
+- **Not a winter precip confound:** warm DJF months are **not** drier — corr(ERA5
+  t2m anom, CHIRPS precip anom) = **−0.02**, corr(·, ERA5 snowfall anom) = **+0.14**;
+  only shoulder/summer months show warm = less snowfall (JJA −0.34, SON −0.34). So
+  the deep-winter sensitivity is a learned statistical T-anomaly↔SCF association, not
+  a mechanism.
+- **The monotone constraint enlarges magnitudes** in every bin (it removes offsetting
+  positive responses, leaving a uniformly steeper negative surface) — this is what the
+  constraint changes relative to the unconstrained twin.
+- **VERDICT:** physically interpretable only in the **melt regime** (near- and
+  above-0 °C, low bands), where the small, floored sensitivity is consistent with a
+  melt limit. The large **deep-winter / high-band** sensitivity is a **statistical
+  association** (sub-melt temperatures where +1 °C cannot physically remove snow, and
+  no winter warm↔dry confound) — report it as indicative, not mechanistic.
+  Figure `reports/figures/scenario_sensitivity_vs_tmean.png`.
+
+**Phase 9.2 — app polish + paper kit.** App: year shown as integer (default 2010),
+dissolved/simplified zone geometry (no internal lines), one-line extrapolation-badge
+note under the chart. **Paper kit** in `reports/paper/` (no new analysis): `numbers.md`
+(every quoted number + source file), `figures.md` (14 figures renamed fig01–fig14 in
+paper order, each with a factual caption, all 300 dpi, IEEE single/double width noted),
+and seven booktabs LaTeX tables — `tab_datasets`, `tab_hyperparams`, `tab_cv`,
+`tab_test`, `tab_significance`, `tab_loyo`, `tab_scenario`.
+
 ### Phase 2 — 2010 test results (schema FINAL)
 - Asset `…/uib/snow_2010` (TABLE, 504 rows = 42 zones × 12 months); task
   `ZB3HX6NHTR7HRRQ7A7C3PXWH`, COMPLETED, **4,583 EECU-s (~1.27 EECU-h)**, 133 s.
@@ -480,6 +511,10 @@ headwaters central · 11 Senge Zangbo source (Gar).
 - **app/streamlit_app.py** — interactive warming-sensitivity explorer (joblib, no
   training). **tests/test_scenario.py** — ΔT=0 exactness, temp-only change, monotone.
 - **README.md** — Phase 9 scenario/app run instructions added.
+- **reports/paper/** — paper kit: `numbers.md`, `figures.md`, `figures/fig01–fig14`,
+  and 7 booktabs LaTeX tables (`tab_*.tex`). Built from existing tables/figures.
+- **reports/figures/scenario_sensitivity_vs_tmean.png** — ΔSCF/°C vs target-month
+  Tmean (Phase 9.1 plausibility diagnostic).
 - **reports/tables/** — `best_params.csv`, `cv_results.csv`, `target_ablation.csv`,
   `optuna_trials.csv`, `cv_model_vs_baseline_{pooled,by_group}.csv`,
   `test_results_{pooled,by_group}.csv`, `test_significance.csv`, `test_run_log.csv`.

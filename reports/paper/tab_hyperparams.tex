@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{Hyperparameter search spaces and best Setup-F configurations (Optuna, TPE, 50 trials; SVR 25).}
+\label{tab:hyperparams}
+\begin{tabular}{lllrl}
+\toprule
+Model & h & Target & CV RMSE & Search space \\
+\midrule
+ridge & 1 & y & 0.0973 & alpha in [1e-3,1e3] log \\
+ridge & 2 & anom & 0.1082 & alpha in [1e-3,1e3] log \\
+ridge & 3 & anom & 0.1108 & alpha in [1e-3,1e3] log \\
+rf & 1 & y & 0.0907 & n\_est 200-600; max\_depth {None,4-20}; min\_leaf 1-20; max\_feat 0.3-1.0 \\
+rf & 2 & anom & 0.1077 & n\_est 200-600; max\_depth {None,4-20}; min\_leaf 1-20; max\_feat 0.3-1.0 \\
+rf & 3 & anom & 0.1114 & n\_est 200-600; max\_depth {None,4-20}; min\_leaf 1-20; max\_feat 0.3-1.0 \\
+xgb & 1 & y & 0.0874 & lr 0.01-0.2 log; depth 3-8; subsamp/colsamp 0.6-1.0; min\_child 1-10; lambda 0-10; n\_est=1500+ES \\
+xgb & 2 & anom & 0.1087 & lr 0.01-0.2 log; depth 3-8; subsamp/colsamp 0.6-1.0; min\_child 1-10; lambda 0-10; n\_est=1500+ES \\
+xgb & 3 & anom & 0.1112 & lr 0.01-0.2 log; depth 3-8; subsamp/colsamp 0.6-1.0; min\_child 1-10; lambda 0-10; n\_est=1500+ES \\
+svr & 1 & y & 0.0859 & C 0.1-100 log; gamma 1e-4-1 log; eps 0.005-0.1 \\
+svr & 2 & anom & 0.1069 & C 0.1-100 log; gamma 1e-4-1 log; eps 0.005-0.1 \\
+svr & 3 & anom & 0.1105 & C 0.1-100 log; gamma 1e-4-1 log; eps 0.005-0.1 \\
+\bottomrule
+\end{tabular}
+\end{table}

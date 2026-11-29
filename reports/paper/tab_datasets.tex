@@ -1,0 +1,15 @@
+\begin{table}[t]\centering
+\caption{Earth observation and reanalysis datasets.}\label{tab:datasets}
+\begin{tabular}{llll}
+\toprule
+Dataset & Variable & Native res. & Role \\
+\midrule
+MODIS MOD10A1/MYD10A1 & NDSI snow cover & 500 m daily & SCF target+lags \\
+TerraClimate & Tmean/Tmax/Tmin, precip, SWE & 4 km monthly & drivers \\
+CHIRPS & precipitation & 5 km monthly & driver \\
+ERA5-Land & t2m, total precip, snowfall, SWE & 9 km monthly & drivers \\
+HydroBASINS L6 & sub-basin polygons & vector & zoning \\
+SRTM & elevation/terrain & 30 m & bands+terrain \\
+\bottomrule
+\end{tabular}
+\end{table}
