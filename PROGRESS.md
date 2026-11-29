@@ -7,18 +7,19 @@ _Last updated: 2026-11-29_
 2 endorheic units dropped, sub-basins merged + named, zone image on the MOD10A1
 grid, both assets exported & verified.
 
-**Phase 2 — Snow extraction — IN PROGRESS.** Script + final schema done; 2010
-validated. **Batch 1 (2001–2006) COMPLETED, read back** to `data/raw/snow_<Y>.csv`
-(504 rows each). EECU-s: 2001 2,679 · 2002 3,803 · 2003 4,952 · 2004 4,754 ·
-2005 4,680 · 2006 5,036 → **7.20 EECU-h** (2001–02 lower: Terra-only pre-Aqua).
-**2007–2024 not launched.** MODIS outages found (see §5).
+**Phase 2 — Snow extraction — COMPLETE.** All **24 years (2001–2024)** exported
+(SUCCEEDED), read back to `data/raw/snow_<Y>.csv` (504 rows × 20 cols each).
+**Cost: 109,253 EECU-s = 30.35 EECU-h.** MODIS outages + low-coverage months in §5.
 
-**Phase 3 — Drivers — SCRIPT READY, 2010 TESTED.** `gee/03_extract_drivers.py`
-written; `drivers_2010` exported (task `2WNYRSWGAKHSPWHVOTAD3U47`, COMPLETED,
-**240 EECU-s ≈ 0.07 EECU-h**, 71 s) and read back to `data/raw/drivers_2010.csv`
-(504 rows × 17 cols). Terrain is constant per zone across months; ERA5 t2m shows
-a clean seasonal cycle. Full period NOT run. **Caveat:** TerraClimate coverage
-ends ~2022–23, so 2023–2024 will have missing TerraClimate months to handle.
+**Phase 3 — Drivers — COMPLETE.** All **24 years (2001–2024)** exported
+(SUCCEEDED), read back to `data/raw/drivers_<Y>.csv` (504 rows × 17 cols each).
+**Cost: 6,095 EECU-s = 1.69 EECU-h.** `gee/03_extract_drivers.py`: monthly zone
+means (TerraClimate / CHIRPS / ERA5-Land) + static SRTM terrain. Dataset coverage
+verified (TerraClimate → 2024-12, CHIRPS → 2026-09, ERA5-Land → 2026-10; all cover
+2001–2024). Sanity (2010): temp falls with band (both products); precip 0–300
+mm/mo; SWE in mm, high at B4–B5 (perennial glaciers). Note for modelling: ERA5 SWE
+≫ TerraClimate SWE at mid elevations (real product difference); TerraClimate vs
+ERA5 t2m differ by resolution/model — both retained.
 
 ### Phase 2 — 2010 test results (schema FINAL)
 - Asset `…/uib/snow_2010` (TABLE, 504 rows = 42 zones × 12 months); task
@@ -109,10 +110,12 @@ headwaters central · 11 Senge Zangbo source (Gar).
     `hybas_ids`); fixed to a comma-separated string and re-run.
 
 ## 4. Next step
-**Finish Phase 2** — after you review the 2010 results, extract the remaining
-years (2001–2024) with `--years …`. Note Aqua starts 2002-07-04, so 2001–mid-2002
-is Terra-only (`aqua_available=0`, `n_aqua_fill_days=0`). Each year ≈ 1.3 EECU-h
-of fresh compute (2010 final run: 4,583 EECU-s). Then Phase 3 (drivers).
+**Phase 4 — Panel + preprocessing + EDA.** Join `data/raw/snow_<Y>.csv` +
+`data/raw/drivers_<Y>.csv` into one zone × month panel (2001–2024), apply the
+`min_valid_frac` / `scf_imputed` rule (mark 2001-06 and the winter low-coverage
+months; §5), exclude `exclude_zones` from modelling, then EDA.
+EECU spent so far ≈ **32 EECU-h** productive (snow 30.35 + drivers 1.69) + ~1.3
+wasted (early snow_2010 null-geometry bug + zone export), of the 150 EECU-h cap.
 
 ## 5. Decisions / limitations to know
 - **Level / threshold (rule #3).** Level scan after 1500 km² merge: L5→3, L6→25,
@@ -133,16 +136,21 @@ of fresh compute (2010 final run: 4,583 EECU-s). Then Phase 3 (drivers).
   min 429 m → max 8405 m (band split ~23/24/34/18/1 %). Its western lobe is the
   low Indus valley toward Besham/Tarbela (genuinely < 3000 m). Basin 8 (Tarbela
   outlet) is 99 % band 1.
-- **MODIS outages 2001–2006 (image counts < days in month).**
-  - **2001-06: Terra 15/30** (safe-mode outage, ~Jun 15–Jul 2 2001) + 2001-07 −2.
-    Pre-Aqua, so NO fill → **valid_frac 0.25 < min_valid_frac 0.30** (normal June
-    ≈ 0.66). **Most severe; flag/impute 2001-06 in Phase 4.**
-  - **2002-03: Terra 23/31** (−8), also pre-Aqua → reduced valid_frac; 2002-04 −1.
-  - **2003-12: Terra 24/31** (−7) but **Aqua full → fully filled**, valid_frac
-    0.456 ≈ normal (0.477). Confirms the Terra+Aqua fill works.
-  - Early-Aqua gaps: 2002-07 Aqua 26 (launch month), 2002-08 Aqua 24/31 (−7),
-    2002-09 −1 — Terra full those months, so valid_frac unaffected.
-  - 2004–2006: no gaps (every month = calendar days).
+- **MODIS outages 2001–2024 (image count < days in month): 12 month-gaps**, but
+  the Terra+Aqua fill compensates all but one. Image gaps: 2001-06 (T 15/30),
+  2001-07 (T 29/31), 2002-03 (T 23/31), 2002-04 (T 29/30), 2002-07/08/09 (Aqua
+  launch), 2003-12 (T 24/31), 2008-12 (T 29/31), 2016-02 (T 20/29), 2022-04
+  (A 14/30), 2022-10 (T 19/31).
+  - **Only 2001-06 is genuinely under-observed** (pre-Aqua, no fill) →
+    **valid_frac 0.25 < min_valid_frac 0.30**. Flag/impute in Phase 4.
+  - Every other gap has the complementary sensor full, so valid_frac stays normal
+    (e.g. 2022-10 Terra 19/31 but Aqua full → 0.688; 2003-12 → 0.456). The fill
+    works as designed.
+- **Low-coverage months are mostly WINTER CLOUD, not outages.** UIB-wide
+  `valid_frac < 0.30` occurs in 9 months (2001-2024): 2001-06 (outage) plus
+  2005-02, 2008-01, 2011-02, 2012-02, 2013-02, 2017-01, 2019-02, 2020-01 — all
+  deep-winter Jan/Feb with heavy cloud despite full imagery. Phase 4's per-zone
+  `min_valid_frac` / `scf_imputed` rule will handle these.
 - **matplotlib — RESOLVED.** The earlier Agg-DLL block was Smart App Control
   (CodeIntegrity `VerifiedAndReputableDesktop`), now off; the Pillow workaround
   was removed and the figure is matplotlib-rendered.
