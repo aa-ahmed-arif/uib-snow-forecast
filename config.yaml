@@ -45,6 +45,10 @@ datasets:
   modis_snow: "MODIS/061/MOD10A1"      # Terra; defines the grid zones are built on
   modis_snow_aqua: "MODIS/061/MYD10A1" # Aqua; used to fill Terra gaps (from 2002-07-04)
   srtm: "USGS/SRTMGL1_003"
+  # Phase 3 driver datasets
+  terraclimate: "IDAHO_EPSCOR/TERRACLIMATE"   # monthly; tmmx/tmmn scale 0.1, pr/swe mm
+  chirps: "UCSB-CHG/CHIRPS/DAILY"             # daily precip mm; summed to monthly
+  era5_land_monthly: "ECMWF/ERA5_LAND/MONTHLY_AGGR"
 
 # --- Export targets (GEE asset ids) ---
 assets:

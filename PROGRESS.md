@@ -7,9 +7,18 @@ _Last updated: 2026-11-29_
 2 endorheic units dropped, sub-basins merged + named, zone image on the MOD10A1
 grid, both assets exported & verified.
 
-**Phase 2 — Snow extraction — IN PROGRESS.** Script written; **2010 test year
-extracted, exported, read back and validated.** Remaining years NOT run yet
-(awaiting review of 2010).
+**Phase 2 — Snow extraction — IN PROGRESS.** Script + final schema done; 2010
+validated. **Batch 1 (2001–2006) COMPLETED, read back** to `data/raw/snow_<Y>.csv`
+(504 rows each). EECU-s: 2001 2,679 · 2002 3,803 · 2003 4,952 · 2004 4,754 ·
+2005 4,680 · 2006 5,036 → **7.20 EECU-h** (2001–02 lower: Terra-only pre-Aqua).
+**2007–2024 not launched.** MODIS outages found (see §5).
+
+**Phase 3 — Drivers — SCRIPT READY, 2010 TESTED.** `gee/03_extract_drivers.py`
+written; `drivers_2010` exported (task `2WNYRSWGAKHSPWHVOTAD3U47`, COMPLETED,
+**240 EECU-s ≈ 0.07 EECU-h**, 71 s) and read back to `data/raw/drivers_2010.csv`
+(504 rows × 17 cols). Terrain is constant per zone across months; ERA5 t2m shows
+a clean seasonal cycle. Full period NOT run. **Caveat:** TerraClimate coverage
+ends ~2022–23, so 2023–2024 will have missing TerraClimate months to handle.
 
 ### Phase 2 — 2010 test results (schema FINAL)
 - Asset `…/uib/snow_2010` (TABLE, 504 rows = 42 zones × 12 months); task
@@ -47,7 +56,13 @@ headwaters central · 11 Senge Zangbo source (Gar).
   geometry (non-spatial table).
 - **data/raw/snow_2010.csv** — 2010 monthly SCF per zone (504 rows × 20 cols,
   final schema; see §1).
-- **config.yaml** — added `datasets.modis_snow_aqua` (MYD10A1).
+- **gee/03_extract_drivers.py** — Phase 3 script. Monthly zone means (one grouped
+  mean reducer on the MODIS grid) for TerraClimate / CHIRPS / ERA5-Land, plus
+  static SRTM terrain; `--years` exports `…/uib/drivers_<Y>`, `--readback` →
+  `data/raw/drivers_<Y>.csv` (17 cols).
+- **data/raw/drivers_2010.csv** — 2010 monthly drivers per zone (504 rows).
+- **config.yaml** — added `datasets.modis_snow_aqua` (MYD10A1) and Phase 3 driver
+  datasets (`terraclimate`, `chirps`, `era5_land_monthly`).
 - **gee/01_build_zones.py** — Phase 1 script. Modes: `--scan-levels`, default
   build (diagnostics + saves, no exports), `--start-exports`. Builds merged
   sub-basins (with `apply_exclusions()` + orphan guard, names, areas), zone image
@@ -96,8 +111,8 @@ headwaters central · 11 Senge Zangbo source (Gar).
 ## 4. Next step
 **Finish Phase 2** — after you review the 2010 results, extract the remaining
 years (2001–2024) with `--years …`. Note Aqua starts 2002-07-04, so 2001–mid-2002
-is Terra-only (`aqua_available=0`, `n_aqua_fill_days=0`). Each year ≈ 0.9 EECU-h
-of fresh compute. Then Phase 3 (drivers).
+is Terra-only (`aqua_available=0`, `n_aqua_fill_days=0`). Each year ≈ 1.3 EECU-h
+of fresh compute (2010 final run: 4,583 EECU-s). Then Phase 3 (drivers).
 
 ## 5. Decisions / limitations to know
 - **Level / threshold (rule #3).** Level scan after 1500 km² merge: L5→3, L6→25,
@@ -118,6 +133,16 @@ of fresh compute. Then Phase 3 (drivers).
   min 429 m → max 8405 m (band split ~23/24/34/18/1 %). Its western lobe is the
   low Indus valley toward Besham/Tarbela (genuinely < 3000 m). Basin 8 (Tarbela
   outlet) is 99 % band 1.
+- **MODIS outages 2001–2006 (image counts < days in month).**
+  - **2001-06: Terra 15/30** (safe-mode outage, ~Jun 15–Jul 2 2001) + 2001-07 −2.
+    Pre-Aqua, so NO fill → **valid_frac 0.25 < min_valid_frac 0.30** (normal June
+    ≈ 0.66). **Most severe; flag/impute 2001-06 in Phase 4.**
+  - **2002-03: Terra 23/31** (−8), also pre-Aqua → reduced valid_frac; 2002-04 −1.
+  - **2003-12: Terra 24/31** (−7) but **Aqua full → fully filled**, valid_frac
+    0.456 ≈ normal (0.477). Confirms the Terra+Aqua fill works.
+  - Early-Aqua gaps: 2002-07 Aqua 26 (launch month), 2002-08 Aqua 24/31 (−7),
+    2002-09 −1 — Terra full those months, so valid_frac unaffected.
+  - 2004–2006: no gaps (every month = calendar days).
 - **matplotlib — RESOLVED.** The earlier Agg-DLL block was Smart App Control
   (CodeIntegrity `VerifiedAndReputableDesktop`), now off; the Pillow workaround
   was removed and the figure is matplotlib-rendered.
