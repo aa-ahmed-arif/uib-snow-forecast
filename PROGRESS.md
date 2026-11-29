@@ -66,16 +66,24 @@ passed.
   expanding-window year-blocked, val 2014–2018 each trained on earlier years;
   LOYO helper (drop Y and Y+1) for Phase 7. Eligible rows/lead: ~7,200 train,
   2,051 cv-val, 2,464 test.
-- **Baselines** (`src/baselines.py`, test RMSE): persistence 0.16/0.26/0.33
-  (h=1/2/3), climatology **0.108** (flat), **damped anomaly 0.096/0.108/0.109 —
-  best**. Damped beats persistence by **69–85%** skill and climatology by **+17%
-  in Oct–Mar at h=1**, but ≈0 in the Apr–Sep melt season. ρ (per lead×band, LS,
-  clipped [0,1]) falls with lead and rises with band (B5 0.52→0.12). CV≈test (no
-  overfit). → `reports/tables/baselines.csv`, `rho_by_lead_band.csv`.
-- **Leakage** (`tests/test_no_leakage.py`, 5 tests pass): future-perturbation
-  leaves Setup-F features unchanged (0 diffs); no test target in any fold; fold
-  climatology varies and excludes years ≥ val/test; F has no target-month climate,
-  D does; ineligible targets never trained/evaluated. `pytest -q` → **13 passed**.
+- **Baselines** (`src/baselines.py`, headline-set test RMSE): persistence
+  0.16/0.26/0.33 (h=1/2/3), climatology **0.114** (flat), **damped anomaly
+  0.100/0.113/0.115 — best**. Damped beats persistence by ~69–85% skill and
+  climatology by **+17% in Oct–Mar at h=1**, ≈0 in the Apr–Sep melt season. ρ
+  (per lead×band, LS, clipped [0,1]) falls with lead, rises with band (B5
+  0.52→0.12). CV≈test (no overfit). → `reports/tables/baselines.csv`,
+  `rho_by_lead_band.csv`.
+- **Common evaluation set (fix):** `clim_origin`/`clim_target` fall back to band
+  climatology when a zone-month has <5 good years, so all methods (baselines now,
+  models in Phase 6) are scored on the **identical row set** per lead×band×season
+  (n equal in every group — tested). Metrics: **R² = squared Pearson**, **NSE =
+  1 − SSE/SS_obs**. **Headline set = all eligible rows except B1 Apr-Sep**
+  (near-zero variance → unstable NSE); reported but flagged `headline=False`.
+- **Leakage** (`tests/test_no_leakage.py` + `tests/test_baselines.py`): future
+  perturbation leaves Setup-F features unchanged (0 diffs); no test target in any
+  fold; fold climatology varies and excludes years ≥ val/test; F has no
+  target-month climate, D does; ineligible targets never trained/evaluated; equal
+  scored rows across methods. `pytest -q` → **16 passed**.
 - **Noted (accepted):** Phase 4 imputation climatology used 2001–2018, so imputed
   INPUT values inside CV folds carry slight information from later train years —
   acceptable for tuning; the 2019–2024 test set is clean.
@@ -179,7 +187,7 @@ headwaters central · 11 Senge Zangbo source (Gar).
 - **Elevation / band composition** — table saved; confirms the map's "solid
   band-1 west of basin 7" is **real, not a rendering bug** (§5).
 - **Environment** (`scripts/check_dlls.py`) — **13/13 OK**, matplotlib included.
-- `pytest -q` → **8 passed** (ee_utils + panel tests; current suite).
+- `pytest -q` → **16 passed** (ee_utils, panel, leakage, baselines; current suite).
 - **Exports — both COMPLETED & verified** (`ee.data.getAsset`):
   - `uib_zones` → IMAGE (task `6ITGAOETNCBZLYIUHTQKJ747`, **~1,503 EECU-s ≈
     0.42 EECU-h**).

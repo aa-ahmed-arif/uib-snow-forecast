@@ -6,4 +6,5 @@ data/raw/*
 !data/raw/.gitkeep
 !data/raw/*.csv
 *.joblib
+models/
 .env

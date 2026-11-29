@@ -116,11 +116,13 @@ def run() -> None:
         n_te = int(splits.test_mask(rows)[rows["lead"] == h].sum())
         print(f"  {h:>4} {n_tr:>15} {n_cv:>16} {n_te:>14}")
 
-    # --- headline skill (pooled over bands/seasons) ---
-    print("\nheadline RMSE by split x lead x baseline (pooled):")
+    # --- headline skill (pooled over bands/seasons, excluding B1 Apr-Sep) ---
+    print("\nheadline RMSE by split x lead x baseline (headline set):")
     for split, pred in [("cv", cv_pred), ("test", test_pred)]:
+        hl = pred[~((pred["band_index"] == 1)
+                    & pred["target_month"].isin([4, 5, 6, 7, 8, 9]))]
         for h in (1, 2, 3):
-            sub = pred[pred["lead"] == h]
+            sub = hl[hl["lead"] == h]
             y = sub["target"].to_numpy()
             rp = evaluate.metrics(y, sub["pred_persistence"])["rmse"]
             rc = evaluate.metrics(y, sub["pred_climatology"])["rmse"]

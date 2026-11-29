@@ -27,6 +27,7 @@ from gee.ee_utils import load_config  # noqa: E402
 LEADS = (1, 2, 3)
 _WINTER_MONTHS = (12, 1, 2)   # B5 target exclusion window
 _EXCLUDE_BAND = 5
+_MIN_GOOD_YEARS = 5           # zone-month climatology needs >= this many good years
 
 # Feature columns created below (Setup F). Setup D adds the tgt_* columns.
 FEATURES_F: list[str] = []   # filled by _register
@@ -193,23 +194,36 @@ class FoldClimatology:
     """SCF climatology clim(zone, month) from training good months; adds y_anom.
 
     `fit` takes the PANEL and the fold's training target years so no test/val year
-    information leaks in.
+    information leaks in. A zone-month with fewer than MIN_GOOD_YEARS good years
+    falls back to the band-pooled climatology (same rule as Phase 4 imputation),
+    so clim_origin / clim_target are always available and every baseline/model is
+    scored on an identical row set.
     """
 
     def __init__(self) -> None:
-        self.clim_: dict[tuple[int, int], float] = {}
+        self.zone_mean_: dict[tuple[int, int], float] = {}
+        self.zone_count_: dict[tuple[int, int], int] = {}
+        self.band_mean_: dict[tuple[int, int], float] = {}
         self.train_years_: tuple[int, ...] = ()
 
     def fit(self, panel: pd.DataFrame, train_years: list[int]) -> "FoldClimatology":
         self.train_years_ = tuple(sorted(train_years))
         good = panel[(panel["in_model"]) & (panel["scf_imputed"] == 0)
                      & (panel["year"].isin(train_years))]
-        self.clim_ = good.groupby(["zone_id", "month"])["scf"].mean().to_dict()
+        zc = good.groupby(["zone_id", "month"])["scf"].agg(["mean", "count"])
+        self.zone_mean_ = zc["mean"].to_dict()
+        self.zone_count_ = zc["count"].astype(int).to_dict()
+        self.band_mean_ = good.groupby(["band_index", "month"])["scf"].mean().to_dict()
         return self
 
     def _lookup(self, zone: pd.Series, month: pd.Series) -> pd.Series:
-        return pd.Series([self.clim_.get((z, m), np.nan)
-                          for z, m in zip(zone, month)], index=zone.index)
+        vals = []
+        for z, m in zip(zone, month):
+            if self.zone_count_.get((z, m), 0) >= _MIN_GOOD_YEARS and (z, m) in self.zone_mean_:
+                vals.append(self.zone_mean_[(z, m)])
+            else:
+                vals.append(self.band_mean_.get((int(z) % 10, m), np.nan))
+        return pd.Series(vals, index=zone.index)
 
     def transform(self, rows: pd.DataFrame) -> pd.DataFrame:
         rows = rows.copy()
