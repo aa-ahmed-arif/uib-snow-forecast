@@ -110,13 +110,31 @@ def merge_downstream(
     return {i: resolve(i) for i in members}
 
 
+def apply_exclusions(cfg: dict[str, Any], members: set[int], nxt_map: dict[int, int]) -> set[int]:
+    """Drop `exclude_hybas_ids` from the UIB set (e.g. endorheic units).
+
+    Raises if a retained unit drains *into* an excluded one, which would orphan it.
+    """
+    excl = {int(x) for x in (cfg.get("exclude_hybas_ids") or [])} & members
+    if not excl:
+        return members
+    orphaned = [i for i in members if i not in excl and nxt_map.get(i) in excl]
+    if orphaned:
+        raise ValueError(
+            f"Cannot exclude {sorted(excl)}: units {orphaned} drain into them "
+            f"(would be orphaned). Re-check exclude_hybas_ids."
+        )
+    return members - excl
+
+
 def level_summary(cfg: dict[str, Any], level: int, threshold: float) -> dict[str, int]:
     """Raw and post-merge UIB sub-basin counts at one HydroBASINS level."""
     outlet_id, main_bas = outlet_and_system(cfg, level)
     ids, nxt, area = system_attrs(cfg, level, main_bas)
     members = upstream_set(outlet_id, ids, nxt)
-    area_map = {i: a for i, a in zip(ids, area)}
     nxt_map = {i: d for i, d in zip(ids, nxt)}
+    members = apply_exclusions(cfg, members, nxt_map)
+    area_map = {i: a for i, a in zip(ids, area)}
     mapping = merge_downstream(members, area_map, nxt_map, outlet_id, threshold)
     return {"raw": len(members), "merged": len(set(mapping.values()))}
 
@@ -145,8 +163,9 @@ def build_subbasins(cfg: dict[str, Any], level: int) -> tuple[ee.FeatureCollecti
     outlet_id, main_bas = outlet_and_system(cfg, level)
     ids, nxt, area = system_attrs(cfg, level, main_bas)
     members = upstream_set(outlet_id, ids, nxt)
-    area_map = {i: a for i, a in zip(ids, area)}
     nxt_map = {i: d for i, d in zip(ids, nxt)}
+    members = apply_exclusions(cfg, members, nxt_map)
+    area_map = {i: a for i, a in zip(ids, area)}
     mapping = merge_downstream(members, area_map, nxt_map, outlet_id, threshold)
 
     roots = sorted(set(mapping.values()))
@@ -156,17 +175,23 @@ def build_subbasins(cfg: dict[str, Any], level: int) -> tuple[ee.FeatureCollecti
         ee.Filter.inList("HYBAS_ID", list(members))
     )
 
+    names = {int(k): v for k, v in (cfg.get("subbasin_names") or {}).items()}
+
     features: list[ee.Feature] = []
     for r in roots:
-        member_ids = [i for i, root in mapping.items() if root == r]
+        member_ids = sorted(i for i, root in mapping.items() if root == r)
         grp = src.filter(ee.Filter.inList("HYBAS_ID", member_ids))
         geom = grp.geometry(_MAX_ERROR)  # dissolved union of the group
+        bi = root_index[r]
         feat = ee.Feature(
             geom,
             {
-                "basin_index": root_index[r],
+                "basin_index": bi,
+                "name": names.get(bi, ""),
                 "root_hybas_id": r,
-                "hybas_ids": member_ids,
+                # comma-separated string: the asset-table encoder rejects List<Long>.
+                "hybas_ids": ",".join(str(i) for i in member_ids),
+                "n_units": len(member_ids),
                 "area_km2": geom.area(_MAX_ERROR).divide(1e6),
             },
         )
