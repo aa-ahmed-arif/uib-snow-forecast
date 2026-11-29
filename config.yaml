@@ -42,7 +42,8 @@ subbasin_names:
 # --- Data sources (GEE asset ids) ---
 datasets:
   hybas_pattern: "WWF/HydroSHEDS/v1/Basins/hybas_{level}"
-  modis_snow: "MODIS/061/MOD10A1"      # defines the grid zones are built on
+  modis_snow: "MODIS/061/MOD10A1"      # Terra; defines the grid zones are built on
+  modis_snow_aqua: "MODIS/061/MYD10A1" # Aqua; used to fill Terra gaps (from 2002-07-04)
   srtm: "USGS/SRTMGL1_003"
 
 # --- Export targets (GEE asset ids) ---

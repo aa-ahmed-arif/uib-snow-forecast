@@ -2,12 +2,32 @@
 
 _Last updated: 2026-11-29_
 
-## 1. Phase just finished
-**Phase 1 — Zones — COMPLETE.** (sub-basin × elevation band on the MODIS grid).
-UIB delineated upstream of Tarbela, 2 endorheic units dropped, sub-basins merged
-and named, zone image rasterised on the MOD10A1 grid, diagnostics + figure +
-local artefacts produced, and both assets exported & verified. **No MODIS snow /
-time-series data** (that is Phase 2).
+## 1. Current status
+**Phase 1 — Zones — COMPLETE** (see §§2–5). UIB delineated upstream of Tarbela,
+2 endorheic units dropped, sub-basins merged + named, zone image on the MOD10A1
+grid, both assets exported & verified.
+
+**Phase 2 — Snow extraction — IN PROGRESS.** Script written; **2010 test year
+extracted, exported, read back and validated.** Remaining years NOT run yet
+(awaiting review of 2010).
+
+### Phase 2 — 2010 test results (schema FINAL)
+- Asset `…/uib/snow_2010` (TABLE, 504 rows = 42 zones × 12 months); task
+  `ZB3HX6NHTR7HRRQ7A7C3PXWH`, COMPLETED, **4,583 EECU-s (~1.27 EECU-h)**, 133 s.
+- Earlier attempts (now superseded): v1 failed on `null geometry` but still ran
+  (**3,165 EECU-s wasted**); v2 fixed geometry (cache hit, 0.65 EECU-s) but had
+  the 11-column schema. Total 2010 spend so far ≈ **2.2 EECU-h**.
+- **Final 20 columns** (`data/raw/snow_2010.csv`):
+  `zone_id, year, month, snow_px_days, valid_px_days, total_px_days, scf,
+  valid_frac, n_terra_days, n_aqua_fill_days, aqua_available, covered_px,
+  cov_frac, fsc_px_days, fsc, snow_terra_px_days, valid_terra_px_days, scf_terra,
+  n_terra_images, n_aqua_images`. (`covered_px` = pixels with ≥3 valid days;
+  `fsc` = clamp(-0.01 + 1.45·NDSI/100, 0, 1); `*_terra` = Terra-only pre-fill;
+  `n_*_images` = daily images present, an outage flag.)
+- Sanity: 12×42 complete; within-basin SCF increases with band (Jan & Aug);
+  `n_terra_days + n_aqua_fill_days = valid_px_days`; `total_px_days / days =
+  zone pixels`; `fsc ≤ 1`; `n_*_images` = calendar days (no 2010 outages);
+  `aqua_available=1` all months; no null SCF.
 
 **Final zone numbers:** UIB **203,879 km²**, **11 sub-basins**. Areas (km²):
 b1 27,369 · b2 10,495 · b3 11,721 · b4 14,268 · b5 14,874 · b6 30,266 ·
@@ -19,6 +39,15 @@ b7 61,187 (13 units) · b8 4,817 · b9 9,669 · b10 10,418 · b11 8,795.
 headwaters central · 11 Senge Zangbo source (Gar).
 
 ## 2. Files created / changed
+- **gee/02_extract_snow.py** — Phase 2 script. `--years <Y>` builds daily
+  Terra+Aqua-fill → monthly per-zone pixel-day totals (one grouped sum reducer,
+  tileScale 4, on the MODIS grid) and exports one table per year to
+  `…/uib/snow_<Y>`. `--readback <Y>` reads the asset → `data/raw/snow_<Y>.csv` +
+  prints SCF-by-band / valid_frac-by-month. Features carry a placeholder point
+  geometry (non-spatial table).
+- **data/raw/snow_2010.csv** — 2010 monthly SCF per zone (504 rows × 20 cols,
+  final schema; see §1).
+- **config.yaml** — added `datasets.modis_snow_aqua` (MYD10A1).
 - **gee/01_build_zones.py** — Phase 1 script. Modes: `--scan-levels`, default
   build (diagnostics + saves, no exports), `--start-exports`. Builds merged
   sub-basins (with `apply_exclusions()` + orphan guard, names, areas), zone image
@@ -64,11 +93,11 @@ headwaters central · 11 Senge Zangbo source (Gar).
     **1.5 EECU-s**). First relaunch FAILED (`invalid type List<Long>` on
     `hybas_ids`); fixed to a comma-separated string and re-run.
 
-## 4. Next phase
-**Phase 2 — Snow extraction** (MODIS Terra + Aqua monthly SCF per zone).
-Wait for `uib_subbasins` to reach COMPLETED (uib_zones already done), then Phase 2
-reads `…/assets/uib/uib_subbasins` and `…/assets/uib/uib_zones`. Rules still
-apply: test on 1 month / 1 year before any full run.
+## 4. Next step
+**Finish Phase 2** — after you review the 2010 results, extract the remaining
+years (2001–2024) with `--years …`. Note Aqua starts 2002-07-04, so 2001–mid-2002
+is Terra-only (`aqua_available=0`, `n_aqua_fill_days=0`). Each year ≈ 0.9 EECU-h
+of fresh compute. Then Phase 3 (drivers).
 
 ## 5. Decisions / limitations to know
 - **Level / threshold (rule #3).** Level scan after 1500 km² merge: L5→3, L6→25,
