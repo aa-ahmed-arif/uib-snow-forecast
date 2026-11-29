@@ -1,0 +1,14 @@
+name,lon,lat,expected,basin_index,result,pass
+Gilgit,74.31,35.92,INSIDE,1,basin 1,True
+Karimabad-Hunza,74.66,36.32,INSIDE,1,basin 1,True
+Skardu,75.55,35.3,INSIDE,7,basin 7,True
+Kargil,76.13,34.55,INSIDE,2,basin 2,True
+Leh,77.58,34.16,INSIDE,6,basin 6,True
+Padum-Zanskar,76.88,33.47,INSIDE,5,basin 5,True
+Besham,72.88,34.93,INSIDE,7,basin 7,True
+Muzaffarabad,73.47,34.37,OUTSIDE,,OUTSIDE,True
+Naran-Kaghan,73.65,34.91,OUTSIDE,,OUTSIDE,True
+Srinagar,74.8,34.08,OUTSIDE,,OUTSIDE,True
+Mingora-Swat,72.36,34.78,OUTSIDE,,OUTSIDE,True
+Chitral,71.79,35.85,OUTSIDE,,OUTSIDE,True
+Pangong Tso,78.75,33.85,OUTSIDE,3,basin 3,False

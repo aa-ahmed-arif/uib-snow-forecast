@@ -19,11 +19,28 @@ elevation_band_edges:                  # metres; bands are [edge[i], edge[i+1])
   - 5000
   - 6000
   - 9000
+min_subbasin_area_km2: 7500            # merge sub-basins smaller than this downstream (NEXT_DOWN); level 6 -> 11 sub-basins
+subbasin_count_target: [8, 12]         # desired number of sub-basins after merging
+subbasin_count_max: 14                 # above this, stop and reconsider level / threshold
+
+# --- Data sources (GEE asset ids) ---
+datasets:
+  hybas_pattern: "WWF/HydroSHEDS/v1/Basins/hybas_{level}"
+  modis_snow: "MODIS/061/MOD10A1"      # defines the grid zones are built on
+  srtm: "USGS/SRTMGL1_003"
+
+# --- Export targets (GEE asset ids) ---
+assets:
+  subbasins: "projects/uib-snow-forecast/assets/uib_subbasins"
+  zones: "projects/uib-snow-forecast/assets/uib_zones"
 
 # --- Snow-cover extraction (MODIS NDSI) ---
 ndsi_threshold: 40                     # NDSI >= threshold counts as snow
 min_valid_frac: 0.3                    # min fraction of cloud-free pixels for a valid month
 min_zone_pixels: 200                   # min pixels for a zone to be retained
+# Kept in the zone image and in Phase 2 SCF extraction, but excluded from
+# modelling (these fell below min_zone_pixels in Phase 1 diagnostics).
+exclude_zones: [25, 32, 55, 105, 115]
 
 # --- Reference point ---
 tarbela_point:                         # [lon, lat]
