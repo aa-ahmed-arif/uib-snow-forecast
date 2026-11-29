@@ -3,11 +3,14 @@
 _Last updated: 2026-11-29_
 
 ## 1. Current status
-**Phase 7 — Final test (2019–2024) — COMPLETE, run once** (see Phase 7 RESULTS
-block). Key result: the CV ranking did **not** generalise — **no ML model reliably
-beats the damped-anomaly baseline on test**; SVR (CV winner) overfit worst. ML helps
-only at h=1 (RF/ensemble ~5%, not significant). Damped is the recommended forecast;
-Setup-D XGB twin remains strong (diagnostic only).
+**Phase 7 — Final test + diagnostics — COMPLETE** (test run once; bias diagnostic;
+LOYO cross-check). Key result: the CV ranking did **not** generalise — **no ML model
+reliably beats the damped-anomaly baseline** on the 2019–2024 test (SVR, the CV
+winner, overfit worst), and **LOYO confirms** ML ≈ damped on genuinely untouched
+years 2003–2013 (its edge sits in the 2014–2018 tuning years). ML helps only at h=1
+(~5%, not significant). A bias diagnostic shows a real but minor warm-season
+under-prediction mechanism. Damped is the recommended forecast; Setup-D XGB twin
+remains strong (diagnostic only).
 
 **Phase 6 — Models + Optuna tuning (CV) — COMPLETE** (see §1 Phase 6 block below).
 All four tuned Setup-F models beat the damped baseline on CV; SVR best at every
@@ -183,14 +186,13 @@ glyph in a console print (Windows cp1252) — neither changes any number.
 
   | h | persist | clim | damped | ridge | rf | xgb | svr | ensemble | _D-twin_ |
   |---|---|---|---|---|---|---|---|---|---|
-  | 1 | 0.1637 | 0.1141 | 0.1001 | 0.1082 | **0.0956** | 0.0977 | 0.1034 | 0.0950 | _0.0793_ |
+  | 1 | 0.1637 | 0.1141 | 0.1001 | 0.1082 | 0.0956 | 0.0977 | 0.1034 | **0.0950** | _0.0793_ |
   | 2 | 0.2620 | 0.1141 | **0.1135** | 0.1146 | 0.1200 | 0.1177 | 0.1251 | 0.1174 | _0.0891_ |
   | 3 | 0.3297 | 0.1141 | **0.1146** | 0.1164 | 0.1207 | 0.1170 | 0.1178 | 0.1172 | _0.0869_ |
   | all | 0.2609 | 0.1141 | **0.1096** | 0.1131 | 0.1127 | 0.1112 | 0.1158 | 0.1104 | _0.0852_ |
 
-  (ensemble = mean of the 4 tuned models, as pre-declared. ensemble h=1 0.0950 is
-  the single best forecast cell but is not bolded because RF alone wins the rest of
-  that row's ranking narrative; see below.)
+  (ensemble = mean of the 4 tuned models, as pre-declared; ensemble h=1 0.0950 is
+  the best forecast cell at that lead.)
 - **HEADLINE FINDING — the CV ranking did not generalise.** On the held-out
   2019–2024 test, **no ML model reliably beats the damped-anomaly baseline overall**
   (damped 0.1096 is the best genuine forecast; ensemble 0.1104 and XGB 0.1112 tie
@@ -224,6 +226,62 @@ glyph in a console print (Windows cp1252) — neither changes any number.
   operational forecast; ML offers only marginal, non-significant gains at 1-month
   lead (best via the ensemble/RF, not SVR). This is a clean, honest negative-ish
   result and a textbook CV-overfitting cautionary tale, not a bug.
+
+### Phase 7 — Bias diagnostic (explanatory; no model changes)
+`scratchpad` script → `reports/tables/test_bias_diagnostic.csv` (3 sections) +
+`reports/figures/test_bias_diagnostic.png`. Hypothesis tested: ML learned an
+absolute-temperature → SCF relation, so warmer test years pushed predictions down
+while observed SCF did not fall. **Verdict: confirmed in direction, but a minor
+mechanism.**
+- **Warm shift is real and melt-season-concentrated.** Test (2019–2024) vs train
+  (2001–2018) origin-month ERA5 t2m anomaly, Apr–Sep: **+0.46/0.67/0.80/0.78/0.91 °C**
+  for B1–B5; Oct–Mar is flat to slightly cooler (−0.13 … +0.06). So the warming the
+  models see is in the melt season.
+- **ML errors track the warm anomaly; baselines don't.** corr(test error, origin
+  ERA5 t2m anomaly) on headline rows: ML **negative** (SVR −0.083, ensemble −0.067,
+  RF −0.064, ridge −0.063, XGB −0.049) → they under-predict SCF in warm-anomaly
+  months; climatology **+0.14**, damped **+0.02** (anomaly-based, immune).
+- **Negative test bias, SVR worst.** Pooled headline bias (pred−obs): SVR **−0.0173**,
+  ensemble −0.0080, XGB −0.0071, RF −0.0045, ridge −0.0031; baselines ≈0 (clim
+  −0.003, damped −0.002, persistence −0.0015).
+- **But magnitude is small.** Bias² is only ~**2%** of SVR's test MSE
+  (0.0173²/0.1158²); the hypothesised temperature mechanism is **directionally
+  correct but explains a small fraction of the RMSE gap**. The dominant cause of the
+  CV→test reversal remains **variance / overfitting** (SVR especially), not this
+  bias. Figure: (a) warm shift by band, (b) mean test error rising-then-falling with
+  origin t-anomaly for ML while flat for baselines.
+
+### Phase 7 — LOYO cross-check (pre-registered) — CONFIRMS the test finding
+`src/loyo.py` → `reports/tables/loyo_results.csv` +
+`reports/figures/loyo_drmse_by_year.png`. Each year Y∈2003–2018 held out (train =
+2001–2018 minus {Y, Y+1}), models refit with **fixed tuned hyperparameters** (no
+retuning), scored on headline rows. (Same cp1252 `Δ` print glyph fixed in-source;
+the 16-year compute itself succeeded and was not re-run.) **ΔRMSE vs damped
+(negative = model better), mean across years:**
+
+  | group | model | h=1 | h=2 | h=3 |
+  |---|---|---|---|---|
+  | **untouched 2003–2013** | ensemble | −0.0010 | −0.0010 | +0.0002 |
+  |  | svr | −0.0014 | +0.0005 | +0.0005 |
+  |  | xgb | +0.0015 | −0.0002 | +0.0006 |
+  |  | rf | +0.0027 | +0.0018 | +0.0028 |
+  |  | ridge | +0.0107 | +0.0003 | +0.0003 |
+  | **tuning 2014–2018** _(optimistic)_ | ensemble | −0.0121 | −0.0034 | −0.0015 |
+  |  | svr | −0.0119 | −0.0032 | −0.0017 |
+  |  | xgb | −0.0092 | −0.0009 | −0.0002 |
+  |  | rf | −0.0081 | −0.0017 | +0.0003 |
+
+- **The ML "skill" is concentrated in the tuning years.** On the 5 years the
+  hyperparameters were chosen on (2014–2018), every model beats damped at h=1
+  (ensemble/SVR ≈ −0.012); on the 11 **genuinely untouched** years (2003–2013) the
+  models are **statistically indistinguishable from damped** — mean ΔRMSE within
+  ±1 SD of 0, and the share of years each beats damped is ~coin-flip (h=1: ridge
+  9%, rf 27%, xgb 36%, svr 45%, ensemble 55%; h=2: 45–64%).
+- **This independently corroborates the 2019–2024 test result** from a second,
+  internal angle: the Optuna CV advantage was optimistic/overfit to 2014–2018, and
+  on years the search never influenced, ML ≈ the damped baseline. Even the
+  tuning-year edge is ~1% of RMSE with across-year SD ≥ the mean. Figure: per-year
+  ΔRMSE, one panel per lead, tuning window shaded.
 
 ### Phase 2 — 2010 test results (schema FINAL)
 - Asset `…/uib/snow_2010` (TABLE, 504 rows = 42 zones × 12 months); task
@@ -313,6 +371,10 @@ headwaters central · 11 Senge Zangbo source (Gar).
 - **src/models.py** — Phase 6 Optuna tuning (studies, CV, refit, ablation).
 - **src/final_eval.py** — Phase 7 one-shot test: loads saved models, predicts
   2019–2024, metrics + moving-block bootstrap + Diebold–Mariano, 3 figures, run log.
+- **src/loyo.py** — Phase 7 LOYO cross-check: refit (fixed hyperparameters) per
+  held-out year 2003–2018 (drop Y, Y+1), ΔRMSE vs damped by year/group → figure.
+- **reports/tables/test_bias_diagnostic.csv**, **loyo_results.csv**;
+  **reports/figures/test_bias_diagnostic.png**, **loyo_drmse_by_year.png**.
 - **reports/tables/** — `best_params.csv`, `cv_results.csv`, `target_ablation.csv`,
   `optuna_trials.csv`, `cv_model_vs_baseline_{pooled,by_group}.csv`,
   `test_results_{pooled,by_group}.csv`, `test_significance.csv`, `test_run_log.csv`.
@@ -341,14 +403,15 @@ headwaters central · 11 Senge Zangbo source (Gar).
     `hybas_ids`); fixed to a comma-separated string and re-run.
 
 ## 4. Next step
-**Test run DONE (Phase 7).** Remaining: (a) **LOYO cross-check** — the pre-registered
-leave-one-year-out (drop Y and Y+1) on 2001–2018 to confirm the damped-vs-ML picture
-isn't an artefact of the 2019–2024 block; (b) finalise paper figures/tables and the
-narrative around the CV-overfitting result; (c) optional Setup-D scenario twin.
-No further GEE compute (≈ **32 EECU-h** of 150 used). Awaiting direction on whether
-to run LOYO next and how much to invest in the write-up vs. revisiting the model
-(note: revisiting hyperparameters now would require a fresh untouched test design —
-the 2019–2024 set is spent).
+**Test + bias diagnostic + LOYO all DONE (Phase 7).** The modelling story is settled:
+damped-anomaly is the recommended forecast; ML gives only marginal, non-significant
+gains at h=1; the CV edge was tuning-period overfit (confirmed by both the test set
+and LOYO). Remaining: (a) write-up — finalise paper figures/tables and the
+CV-overfitting narrative; (b) optional **Setup-D scenario twin** (the one modelling
+avenue with real, generalising skill — 0.085 vs 0.110 — for a diagnostic/what-if
+story, clearly labelled non-forecast). No further GEE compute (≈ **32 EECU-h** of
+150 used). **Note:** the 2019–2024 test set is spent — any model revisiting would
+need a fresh untouched design, so I will not retune without an explicit new plan.
 
 ## 5. Decisions / limitations to know
 - **Level / threshold (rule #3).** Level scan after 1500 km² merge: L5→3, L6→25,

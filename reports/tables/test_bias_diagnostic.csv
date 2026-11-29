@@ -1,0 +1,151 @@
+section,driver,band,season,train_mean,test_mean,delta_test_minus_train,method,lead,pearson_r,n,bias
+dist_shift,ERA5 t2m degC,1.0,Apr-Sep,11.6192,12.0811,0.4619,,,,,
+dist_shift,ERA5 t2m degC,1.0,Oct-Mar,-3.5346,-3.6655,-0.1309,,,,,
+dist_shift,ERA5 t2m degC,2.0,Apr-Sep,2.691,3.3596,0.6685,,,,,
+dist_shift,ERA5 t2m degC,2.0,Oct-Mar,-13.2369,-13.2833,-0.0464,,,,,
+dist_shift,ERA5 t2m degC,3.0,Apr-Sep,0.6106,1.4104,0.7998,,,,,
+dist_shift,ERA5 t2m degC,3.0,Oct-Mar,-15.1087,-15.1971,-0.0885,,,,,
+dist_shift,ERA5 t2m degC,4.0,Apr-Sep,-2.3683,-1.589,0.7794,,,,,
+dist_shift,ERA5 t2m degC,4.0,Oct-Mar,-17.7025,-17.7314,-0.0289,,,,,
+dist_shift,ERA5 t2m degC,5.0,Apr-Sep,-5.0499,-4.1415,0.9084,,,,,
+dist_shift,ERA5 t2m degC,5.0,Oct-Mar,-20.3117,-20.2498,0.0619,,,,,
+dist_shift,TC tmean degC,1.0,Apr-Sep,18.8074,19.6643,0.8569,,,,,
+dist_shift,TC tmean degC,1.0,Oct-Mar,4.7442,5.218,0.4738,,,,,
+dist_shift,TC tmean degC,2.0,Apr-Sep,9.391,10.4037,1.0126,,,,,
+dist_shift,TC tmean degC,2.0,Oct-Mar,-5.4783,-5.1219,0.3564,,,,,
+dist_shift,TC tmean degC,3.0,Apr-Sep,4.124,5.1045,0.9805,,,,,
+dist_shift,TC tmean degC,3.0,Oct-Mar,-11.0358,-10.8182,0.2176,,,,,
+dist_shift,TC tmean degC,4.0,Apr-Sep,-0.8481,0.112,0.96,,,,,
+dist_shift,TC tmean degC,4.0,Oct-Mar,-15.9233,-15.7234,0.1999,,,,,
+dist_shift,TC tmean degC,5.0,Apr-Sep,-6.5624,-5.4736,1.0888,,,,,
+dist_shift,TC tmean degC,5.0,Oct-Mar,-21.2208,-20.981,0.2399,,,,,
+dist_shift,ERA5 t2m anom,1.0,Apr-Sep,-0.0,0.4619,0.4619,,,,,
+dist_shift,ERA5 t2m anom,1.0,Oct-Mar,-0.0,-0.1309,-0.1309,,,,,
+dist_shift,ERA5 t2m anom,2.0,Apr-Sep,-0.0,0.6685,0.6685,,,,,
+dist_shift,ERA5 t2m anom,2.0,Oct-Mar,-0.0,-0.0464,-0.0464,,,,,
+dist_shift,ERA5 t2m anom,3.0,Apr-Sep,0.0,0.7998,0.7998,,,,,
+dist_shift,ERA5 t2m anom,3.0,Oct-Mar,-0.0,-0.0885,-0.0885,,,,,
+dist_shift,ERA5 t2m anom,4.0,Apr-Sep,0.0,0.7794,0.7794,,,,,
+dist_shift,ERA5 t2m anom,4.0,Oct-Mar,-0.0,-0.0289,-0.0289,,,,,
+dist_shift,ERA5 t2m anom,5.0,Apr-Sep,-0.0,0.9084,0.9084,,,,,
+dist_shift,ERA5 t2m anom,5.0,Oct-Mar,-0.0,0.0619,0.0619,,,,,
+dist_shift,TC tmean anom,1.0,Apr-Sep,0.0,0.8569,0.8569,,,,,
+dist_shift,TC tmean anom,1.0,Oct-Mar,-0.0,0.4738,0.4738,,,,,
+dist_shift,TC tmean anom,2.0,Apr-Sep,0.0,1.0126,1.0126,,,,,
+dist_shift,TC tmean anom,2.0,Oct-Mar,-0.0,0.3564,0.3564,,,,,
+dist_shift,TC tmean anom,3.0,Apr-Sep,0.0,0.9805,0.9805,,,,,
+dist_shift,TC tmean anom,3.0,Oct-Mar,0.0,0.2176,0.2176,,,,,
+dist_shift,TC tmean anom,4.0,Apr-Sep,0.0,0.96,0.96,,,,,
+dist_shift,TC tmean anom,4.0,Oct-Mar,-0.0,0.1999,0.1999,,,,,
+dist_shift,TC tmean anom,5.0,Apr-Sep,0.0,1.0888,1.0888,,,,,
+dist_shift,TC tmean anom,5.0,Oct-Mar,0.0,0.2399,0.2399,,,,,
+dist_shift,ERA5 SWE mm,1.0,Apr-Sep,133.1044,111.7522,-21.3523,,,,,
+dist_shift,ERA5 SWE mm,1.0,Oct-Mar,119.05,114.7658,-4.2842,,,,,
+dist_shift,ERA5 SWE mm,2.0,Apr-Sep,345.7648,316.799,-28.9658,,,,,
+dist_shift,ERA5 SWE mm,2.0,Oct-Mar,329.7384,322.802,-6.9365,,,,,
+dist_shift,ERA5 SWE mm,3.0,Apr-Sep,690.128,668.0141,-22.1139,,,,,
+dist_shift,ERA5 SWE mm,3.0,Oct-Mar,667.5527,659.6999,-7.8528,,,,,
+dist_shift,ERA5 SWE mm,4.0,Apr-Sep,1756.4191,1739.5159,-16.9032,,,,,
+dist_shift,ERA5 SWE mm,4.0,Oct-Mar,1739.1904,1734.1592,-5.0312,,,,,
+dist_shift,ERA5 SWE mm,5.0,Apr-Sep,2966.7228,2972.9472,6.2244,,,,,
+dist_shift,ERA5 SWE mm,5.0,Oct-Mar,2960.0483,2974.5574,14.5091,,,,,
+dist_shift,TC SWE mm,1.0,Apr-Sep,1.406,1.4529,0.047,,,,,
+dist_shift,TC SWE mm,1.0,Oct-Mar,20.1875,17.3965,-2.7911,,,,,
+dist_shift,TC SWE mm,2.0,Apr-Sep,11.6976,9.5467,-2.151,,,,,
+dist_shift,TC SWE mm,2.0,Oct-Mar,39.747,36.0384,-3.7086,,,,,
+dist_shift,TC SWE mm,3.0,Apr-Sep,29.8924,23.2707,-6.6217,,,,,
+dist_shift,TC SWE mm,3.0,Oct-Mar,32.8362,28.8311,-4.0051,,,,,
+dist_shift,TC SWE mm,4.0,Apr-Sep,335.6735,301.0526,-34.6209,,,,,
+dist_shift,TC SWE mm,4.0,Oct-Mar,334.6942,300.9457,-33.7485,,,,,
+dist_shift,TC SWE mm,5.0,Apr-Sep,2983.5547,3325.8134,342.2587,,,,,
+dist_shift,TC SWE mm,5.0,Oct-Mar,2982.0751,3321.0493,338.9743,,,,,
+dist_shift,CHIRPS pr mm,1.0,Apr-Sep,63.2038,64.2482,1.0444,,,,,
+dist_shift,CHIRPS pr mm,1.0,Oct-Mar,35.7879,36.2373,0.4494,,,,,
+dist_shift,CHIRPS pr mm,2.0,Apr-Sep,41.3219,42.6578,1.3359,,,,,
+dist_shift,CHIRPS pr mm,2.0,Oct-Mar,29.3112,30.076,0.7648,,,,,
+dist_shift,CHIRPS pr mm,3.0,Apr-Sep,23.097,23.5197,0.4227,,,,,
+dist_shift,CHIRPS pr mm,3.0,Oct-Mar,18.929,19.4593,0.5303,,,,,
+dist_shift,CHIRPS pr mm,4.0,Apr-Sep,25.0516,25.5888,0.5373,,,,,
+dist_shift,CHIRPS pr mm,4.0,Oct-Mar,18.9011,18.9079,0.0068,,,,,
+dist_shift,CHIRPS pr mm,5.0,Apr-Sep,22.7756,22.2051,-0.5705,,,,,
+dist_shift,CHIRPS pr mm,5.0,Oct-Mar,17.7544,15.9135,-1.8409,,,,,
+dist_shift,TC pr mm,1.0,Apr-Sep,56.5991,51.3926,-5.2066,,,,,
+dist_shift,TC pr mm,1.0,Oct-Mar,36.0997,30.6422,-5.4575,,,,,
+dist_shift,TC pr mm,2.0,Apr-Sep,32.5429,30.871,-1.6718,,,,,
+dist_shift,TC pr mm,2.0,Oct-Mar,21.8301,19.2465,-2.5836,,,,,
+dist_shift,TC pr mm,3.0,Apr-Sep,15.7927,15.3239,-0.4688,,,,,
+dist_shift,TC pr mm,3.0,Oct-Mar,7.4197,7.0311,-0.3885,,,,,
+dist_shift,TC pr mm,4.0,Apr-Sep,16.7649,16.5954,-0.1695,,,,,
+dist_shift,TC pr mm,4.0,Oct-Mar,5.4816,5.4576,-0.024,,,,,
+dist_shift,TC pr mm,5.0,Apr-Sep,17.8401,17.7724,-0.0677,,,,,
+dist_shift,TC pr mm,5.0,Oct-Mar,4.7598,4.5457,-0.214,,,,,
+dist_shift,ERA5 tp mm,1.0,Apr-Sep,90.8371,89.9861,-0.851,,,,,
+dist_shift,ERA5 tp mm,1.0,Oct-Mar,75.9983,70.4237,-5.5746,,,,,
+dist_shift,ERA5 tp mm,2.0,Apr-Sep,67.7395,68.1344,0.3949,,,,,
+dist_shift,ERA5 tp mm,2.0,Oct-Mar,59.9104,55.4316,-4.4788,,,,,
+dist_shift,ERA5 tp mm,3.0,Apr-Sep,49.6461,47.986,-1.6601,,,,,
+dist_shift,ERA5 tp mm,3.0,Oct-Mar,33.3342,31.3407,-1.9934,,,,,
+dist_shift,ERA5 tp mm,4.0,Apr-Sep,47.103,45.5802,-1.5228,,,,,
+dist_shift,ERA5 tp mm,4.0,Oct-Mar,31.4254,29.5536,-1.8717,,,,,
+dist_shift,ERA5 tp mm,5.0,Apr-Sep,47.6819,45.9938,-1.6881,,,,,
+dist_shift,ERA5 tp mm,5.0,Oct-Mar,31.6484,29.5634,-2.085,,,,,
+err_vs_origin_tanom_corr,,,,,,,climatology,all,0.1397,6960.0,
+err_vs_origin_tanom_corr,,,,,,,climatology,1,0.3449,2320.0,
+err_vs_origin_tanom_corr,,,,,,,climatology,2,0.1059,2320.0,
+err_vs_origin_tanom_corr,,,,,,,climatology,3,-0.0314,2320.0,
+err_vs_origin_tanom_corr,,,,,,,damped_anomaly,all,0.0188,6960.0,
+err_vs_origin_tanom_corr,,,,,,,damped_anomaly,1,0.1397,2320.0,
+err_vs_origin_tanom_corr,,,,,,,damped_anomaly,2,0.0095,2320.0,
+err_vs_origin_tanom_corr,,,,,,,damped_anomaly,3,-0.077,2320.0,
+err_vs_origin_tanom_corr,,,,,,,ridge,all,-0.0633,6960.0,
+err_vs_origin_tanom_corr,,,,,,,ridge,1,0.0212,2320.0,
+err_vs_origin_tanom_corr,,,,,,,ridge,2,-0.0704,2320.0,
+err_vs_origin_tanom_corr,,,,,,,ridge,3,-0.1364,2320.0,
+err_vs_origin_tanom_corr,,,,,,,rf,all,-0.0644,6960.0,
+err_vs_origin_tanom_corr,,,,,,,rf,1,0.0016,2320.0,
+err_vs_origin_tanom_corr,,,,,,,rf,2,-0.0377,2320.0,
+err_vs_origin_tanom_corr,,,,,,,rf,3,-0.1437,2320.0,
+err_vs_origin_tanom_corr,,,,,,,xgb,all,-0.0493,6960.0,
+err_vs_origin_tanom_corr,,,,,,,xgb,1,0.0142,2320.0,
+err_vs_origin_tanom_corr,,,,,,,xgb,2,-0.037,2320.0,
+err_vs_origin_tanom_corr,,,,,,,xgb,3,-0.1118,2320.0,
+err_vs_origin_tanom_corr,,,,,,,svr,all,-0.0834,6960.0,
+err_vs_origin_tanom_corr,,,,,,,svr,1,0.0454,2320.0,
+err_vs_origin_tanom_corr,,,,,,,svr,2,-0.089,2320.0,
+err_vs_origin_tanom_corr,,,,,,,svr,3,-0.1822,2320.0,
+err_vs_origin_tanom_corr,,,,,,,ensemble,all,-0.0668,6960.0,
+err_vs_origin_tanom_corr,,,,,,,ensemble,1,0.0222,2320.0,
+err_vs_origin_tanom_corr,,,,,,,ensemble,2,-0.0596,2320.0,
+err_vs_origin_tanom_corr,,,,,,,ensemble,3,-0.1445,2320.0,
+model_bias,,,,,,,climatology,all,,,-0.003
+model_bias,,,,,,,climatology,1,,,-0.003
+model_bias,,,,,,,climatology,2,,,-0.003
+model_bias,,,,,,,climatology,3,,,-0.003
+model_bias,,,,,,,damped_anomaly,all,,,-0.0021
+model_bias,,,,,,,damped_anomaly,1,,,-0.0024
+model_bias,,,,,,,damped_anomaly,2,,,-0.002
+model_bias,,,,,,,damped_anomaly,3,,,-0.0017
+model_bias,,,,,,,ridge,all,,,-0.0031
+model_bias,,,,,,,ridge,1,,,0.0008
+model_bias,,,,,,,ridge,2,,,-0.0069
+model_bias,,,,,,,ridge,3,,,-0.003
+model_bias,,,,,,,rf,all,,,-0.0045
+model_bias,,,,,,,rf,1,,,-0.0043
+model_bias,,,,,,,rf,2,,,-0.0054
+model_bias,,,,,,,rf,3,,,-0.0037
+model_bias,,,,,,,xgb,all,,,-0.0071
+model_bias,,,,,,,xgb,1,,,-0.0111
+model_bias,,,,,,,xgb,2,,,-0.0063
+model_bias,,,,,,,xgb,3,,,-0.0038
+model_bias,,,,,,,svr,all,,,-0.0173
+model_bias,,,,,,,svr,1,,,-0.0225
+model_bias,,,,,,,svr,2,,,-0.0215
+model_bias,,,,,,,svr,3,,,-0.0077
+model_bias,,,,,,,ensemble,all,,,-0.008
+model_bias,,,,,,,ensemble,1,,,-0.0093
+model_bias,,,,,,,ensemble,2,,,-0.01
+model_bias,,,,,,,ensemble,3,,,-0.0046
+model_bias,,,,,,,persistence,all,,,-0.0015
+model_bias,,,,,,,persistence,1,,,-0.0005
+model_bias,,,,,,,persistence,2,,,-0.0027
+model_bias,,,,,,,persistence,3,,,-0.0014
