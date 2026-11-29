@@ -1,0 +1,71 @@
+setup,band,family,mean_abs_shap
+F,1,snow state,0.22039
+F,1,temperature,0.04588
+F,1,precip,0.02243
+F,1,SWE,0.03863
+F,1,calendar,0.03044
+F,1,terrain,0.03037
+F,1,basin,0.00532
+F,2,snow state,0.24269
+F,2,temperature,0.04963
+F,2,precip,0.02741
+F,2,SWE,0.04121
+F,2,calendar,0.04028
+F,2,terrain,0.02183
+F,2,basin,0.00487
+F,3,snow state,0.24368
+F,3,temperature,0.04669
+F,3,precip,0.02773
+F,3,SWE,0.03804
+F,3,calendar,0.03561
+F,3,terrain,0.01572
+F,3,basin,0.00495
+F,4,snow state,0.24364
+F,4,temperature,0.05895
+F,4,precip,0.03064
+F,4,SWE,0.04583
+F,4,calendar,0.03872
+F,4,terrain,0.01728
+F,4,basin,0.00478
+F,5,snow state,0.36722
+F,5,temperature,0.06278
+F,5,precip,0.03367
+F,5,SWE,0.0533
+F,5,calendar,0.03554
+F,5,terrain,0.03354
+F,5,basin,0.00259
+D,1,snow state,0.04592
+D,1,temperature,0.05826
+D,1,precip,0.04273
+D,1,SWE,0.00928
+D,1,calendar,0.00698
+D,1,terrain,0.01749
+D,1,basin,0.00332
+D,2,snow state,0.05259
+D,2,temperature,0.07057
+D,2,precip,0.04576
+D,2,SWE,0.01096
+D,2,calendar,0.0068
+D,2,terrain,0.02107
+D,2,basin,0.0035
+D,3,snow state,0.05029
+D,3,temperature,0.07314
+D,3,precip,0.04132
+D,3,SWE,0.01122
+D,3,calendar,0.00563
+D,3,terrain,0.01448
+D,3,basin,0.00321
+D,4,snow state,0.04934
+D,4,temperature,0.08712
+D,4,precip,0.04339
+D,4,SWE,0.01345
+D,4,calendar,0.0058
+D,4,terrain,0.01495
+D,4,basin,0.00329
+D,5,snow state,0.06558
+D,5,temperature,0.08557
+D,5,precip,0.04235
+D,5,SWE,0.01601
+D,5,calendar,0.00497
+D,5,terrain,0.02037
+D,5,basin,0.00255

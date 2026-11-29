@@ -241,6 +241,10 @@ mechanism.**
   ERA5 t2m anomaly) on headline rows: ML **negative** (SVR −0.083, ensemble −0.067,
   RF −0.064, ridge −0.063, XGB −0.049) → they under-predict SCF in warm-anomaly
   months; climatology **+0.14**, damped **+0.02** (anomaly-based, immune).
+- **In the warmest origin-anomaly decile (top 10%, n=697), climatology
+  over-predicts (+0.03) while ML under-predicts (−0.01 to −0.04, SVR worst);
+  damped is neutral (+0.006).** ML over-reacts to warmth, climatology ignores it,
+  the damped anomaly sits in between — the cleanest statement of the mechanism.
 - **Negative test bias, SVR worst.** Pooled headline bias (pred−obs): SVR **−0.0173**,
   ensemble −0.0080, XGB −0.0071, RF −0.0045, ridge −0.0031; baselines ≈0 (clim
   −0.003, damped −0.002, persistence −0.0015).
@@ -282,6 +286,45 @@ the 16-year compute itself succeeded and was not re-run.) **ΔRMSE vs damped
   on years the search never influenced, ML ≈ the damped baseline. Even the
   tuning-year edge is ~1% of RMSE with across-year SD ≥ the mean. Figure: per-year
   ΔRMSE, one panel per lead, tuning window shaded.
+
+## 1b. Phase 8 — explainability + trend maps
+**Phase 8.1 — SHAP (`src/explain.py`, TreeExplainer, test rows, no fitting).**
+Explains Setup-F XGB h=1 and the Setup-D twin XGB h=1. Outputs: beeswarm (top 15),
+mean|SHAP| by feature family × band (`shap_importance_by_band.csv` + grouped-bar
+figures), dependence plots (F: origin SWE; D: target-month temp anomaly), B5 tc_swe
+share. Findings:
+- **The Setup-F forecast model is, mechanically, a persistence model.** Snow-state
+  features carry **~5×** the importance of the next family (mean|SHAP| 1.32 vs
+  temperature 0.26, SWE 0.22) — which is exactly why it cannot beat the
+  damped-anomaly baseline: it is doing little more than the baseline does.
+- **The Setup-D twin's extra skill is temperature-driven.** Target-month temperature
+  becomes the **top family** (0.38, above snow state 0.26, precip 0.22) — confirming
+  the twin's advantage comes from information the forecast setup structurally cannot
+  have (target-month climate).
+- **The non-stationary `tc_swe` is a minor contributor**, only **6.7%** of total
+  B5 |SHAP| in F (3.5% in D), so its +342 mm train→test drift biases B5 predictions
+  modestly rather than dominating them — the overfitting story does not hinge on it.
+- **Dependence plots** show the physically expected monotone relations the beeswarm
+  implies: F SCF increases with origin-month SWE (saturating); D SCF anomaly falls
+  as target-month temperature rises (the melt response the forecast model lacks).
+
+**Phase 8.2 — Zone SCF-trend choropleth (no new GEE extraction).** `src/trend_maps.py`
+renders annual / MAM / JJA Sen's-slope-per-zone maps from `trends.csv`, over per-zone
+polygons vectorised once from the `uib_zones` asset (`gee/vectorise_zones.py`,
+reduceToVectors @1 km → `data/interim/zones.geojson`, 53 valid zones; 1 km resampling
+produced a few boundary-sliver ids with band>5 that were filtered out). Zones with
+raw p<0.05 are hatched. **Result: only 2 zone-period cells (annual/MAM/JJA) are raw
+p<0.05 and NONE survive BH-FDR** — the no-trend finding holds spatially; there is no
+coherent region of significant gain or loss. → `reports/figures/zone_trend_map.png`
+(double-column).
+
+**Phase 8.3 — Pixel-level trend map (GEE): COST TEST only.**
+`gee/pixel_trend_costtest.py` — 1-year Mar–Sep mean SCF at 1 km, exported as a batch
+task to read real EECU, projecting the full 2001–2024 per-pixel Sen's-slope job as
+per-year × 24. **Cost test (year 2010, task `GSTN2QFSKHQBCT2FDEVEUZHE`, COMPLETED):
+460 EECU-s = 0.128 EECU-h/year → projected full job ≈ 3.1 EECU-h — WITHIN the 25
+EECU-h budget** (total would reach ≈ 35 of 150 EECU-h). **Full job NOT run — awaiting
+approval.** The small cost-test asset `…/uib/pixel_scf_costtest_2010` can be deleted.
 
 ### Phase 2 — 2010 test results (schema FINAL)
 - Asset `…/uib/snow_2010` (TABLE, 504 rows = 42 zones × 12 months); task
@@ -375,6 +418,13 @@ headwaters central · 11 Senge Zangbo source (Gar).
   held-out year 2003–2018 (drop Y, Y+1), ΔRMSE vs damped by year/group → figure.
 - **reports/tables/test_bias_diagnostic.csv**, **loyo_results.csv**;
   **reports/figures/test_bias_diagnostic.png**, **loyo_drmse_by_year.png**.
+- **src/explain.py** — Phase 8 SHAP (TreeExplainer) for F/D XGB h=1; beeswarm,
+  family×band importance, dependence plots. → `shap_importance_by_band.csv` + 6 figs.
+- **gee/vectorise_zones.py** — one-off zone-image → `data/interim/zones.geojson`.
+- **src/trend_maps.py** — annual/MAM/JJA Sen's-slope zone choropleth.
+  → `reports/figures/zone_trend_map.png`.
+- **gee/pixel_trend_costtest.py** — 1-year EECU cost test for the optional pixel
+  Sen's-slope map (full job gated on approval).
 - **reports/tables/** — `best_params.csv`, `cv_results.csv`, `target_ablation.csv`,
   `optuna_trials.csv`, `cv_model_vs_baseline_{pooled,by_group}.csv`,
   `test_results_{pooled,by_group}.csv`, `test_significance.csv`, `test_run_log.csv`.
@@ -455,6 +505,14 @@ need a fresh untouched design, so I will not retune without an explicit new plan
   **B5 Dec-Feb** as a training target and from metrics (input-only). General rule:
   **imputed SCF is never a target/evaluated, but may be a lagged input with its
   flag.** Both encoded in `config.yaml target_exclusions` and CLAUDE.md.
+- **NON-STATIONARY INPUT — TerraClimate SWE in B5.** `tc_swe_mm` in band 5 drifts
+  **+342 mm** (test 2019–2024 vs train 2001–2018; +339 in Oct–Mar), because
+  TerraClimate's bucket model keeps accumulating perennial high-altitude snow rather
+  than tracking melt — an unphysical upward drift, not a climate signal. ERA5 SWE in
+  B5 is stable (+6/+15 mm) and TC SWE in B4 actually *falls* (−34 mm), so the drift
+  is specific to TC's B5 accumulation. Any B5 model leaning on `tc_swe` inherits a
+  train→test distribution shift; its importance is quantified in the Phase 8 SHAP
+  step (B5 share of `tc_swe`).
 - **One FAILED snow_2010 task (1 s) is expected** — it was a duplicate launched
   with the 2007–2024 batch over the already-existing `snow_2010` asset; it failed
   instantly at validation (no compute). The real snow_2010 asset is intact.
