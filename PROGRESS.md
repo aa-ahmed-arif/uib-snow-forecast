@@ -151,6 +151,11 @@ wasted (early snow_2010 null-geometry bug + zone export), of the 150 EECU-h cap.
   2005-02, 2008-01, 2011-02, 2012-02, 2013-02, 2017-01, 2019-02, 2020-01 — all
   deep-winter Jan/Feb with heavy cloud despite full imagery. Phase 4's per-zone
   `min_valid_frac` / `scf_imputed` rule will handle these.
+- **One FAILED snow_2010 task (1 s) is expected** — it was a duplicate launched
+  with the 2007–2024 batch over the already-existing `snow_2010` asset; it failed
+  instantly at validation (no compute). The real snow_2010 asset is intact.
+- **`data/raw/*.csv` are committed** (48 files, ~6.5 MB) so the raw snow/driver
+  data lives in the repo; `.venv`, caches, `*.joblib` stay ignored.
 - **matplotlib — RESOLVED.** The earlier Agg-DLL block was Smart App Control
   (CodeIntegrity `VerifiedAndReputableDesktop`), now off; the Pillow workaround
   was removed and the figure is matplotlib-rendered.
