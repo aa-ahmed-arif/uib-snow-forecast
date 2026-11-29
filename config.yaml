@@ -1,0 +1,34 @@
+# UIB snow-cover forecasting — central configuration.
+# All paths, dates and thresholds live here; never hard-code them in code.
+
+# --- Google Earth Engine ---
+gee_project: uib-snow-forecast        # GEE Cloud project id (noncommercial tier)
+
+# --- Study period & evaluation split ---
+study_period:
+  start: 2001-01                       # first origin month (inclusive)
+  end:   2024-12                       # last origin month (inclusive)
+test_start: 2019-01                    # test set = test_start .. study_period.end
+
+# --- Zoning ---
+hydrobasins_level: 6                   # HydroBASINS pfafstetter level for sub-basins
+elevation_band_edges:                  # metres; bands are [edge[i], edge[i+1])
+  - 0
+  - 3000
+  - 4000
+  - 5000
+  - 6000
+  - 9000
+
+# --- Snow-cover extraction (MODIS NDSI) ---
+ndsi_threshold: 40                     # NDSI >= threshold counts as snow
+min_valid_frac: 0.3                    # min fraction of cloud-free pixels for a valid month
+min_zone_pixels: 200                   # min pixels for a zone to be retained
+
+# --- Reference point ---
+tarbela_point:                         # [lon, lat]
+  - 72.70
+  - 34.09
+
+# --- Reproducibility ---
+random_state: 42
