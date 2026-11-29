@@ -21,6 +21,37 @@ mm/mo; SWE in mm, high at B4–B5 (perennial glaciers). Note for modelling: ERA5
 ≫ TerraClimate SWE at mid elevations (real product difference); TerraClimate vs
 ERA5 t2m differ by resolution/model — both retained.
 
+**Phase 4 — Panel + preprocessing + EDA — COMPLETE.** `data/processed/panel.parquet`
+(+ `.csv`): **12,096 rows (42 zones × 288 months) × 50 cols**, snow + drivers +
+zone metadata + terrain + anomalies, `in_model` flag. QC gate triggered (10.7%
+`low_quality`, valid_frac<0.30, winter/high-band) — **you chose to keep
+min_valid_frac=0.30 and proceed.** Imputed 1,298 SCF/FSC rows (632 interp, 261
+zone-climatology, **405 band-fallback**; climatology from 2001–2018 good months
+only — leakage-tested). EDA notebook executed; 7 figures + `summary_stats.csv`,
+`quality_report.csv`, `missingness_report.csv`, `trends.csv`. `pytest -q` → 8
+passed.
+
+### Phase 4 — EDA findings (paper paragraph)
+1. SCF has a strong elevation–season structure: band-5 (>6000 m) peaks at **0.86
+   in April** and stays ≥0.54 through the August minimum, while band-1 (<3000 m)
+   holds snow only Dec–Feb (**Jan 0.27**) and is ~0 May–Oct.
+2. SCF tracks modelled snow water equivalent (**r=0.62** with ERA5 SWE) but is
+   essentially uncorrelated with same-month precipitation (**r=0.02** CHIRPS) and
+   only weakly anti-correlated with the ERA5 temperature anomaly (**r=−0.13**) —
+   i.e. it reflects accumulated/persistent pack, not instantaneous flux.
+3. Quality degrades in winter at altitude: **10.7% of zone-months (1,298)** fall
+   below valid_frac 0.30 and were imputed, 90% in Nov–Mar and **60% in band 5**,
+   producing an artefactual winter dip in observed band-5 SCF (**Jan 0.35 vs April
+   0.86**) from MODIS cloud/illumination limits, not real melt.
+4. The Terra+Aqua fill adds **14.5%** of all valid pixel-days yet shifts monthly
+   SCF by only **0.006** on average (r=1.00 Terra-only vs filled) — more coverage,
+   no bias.
+5. FSC and SCF are near-identical at the monthly-zone scale (**r=0.999**, mean
+   FSC−SCF = 0.009), carrying the same signal.
+6. 2001–2024 snow cover is largely trend-free: only **5 of 190** zone-season
+   Mann-Kendall tests are significant (p<0.05; 3↑, 2↓) and **none annual** —
+   consistent with the Karakoram anomaly.
+
 ### Phase 2 — 2010 test results (schema FINAL)
 - Asset `…/uib/snow_2010` (TABLE, 504 rows = 42 zones × 12 months); task
   `ZB3HX6NHTR7HRRQ7A7C3PXWH`, COMPLETED, **4,583 EECU-s (~1.27 EECU-h)**, 133 s.
@@ -89,6 +120,18 @@ headwaters central · 11 Senge Zangbo source (Gar).
   ENDO, SUB_AREA, merged basin_index.
 - **reports/figures/uib_zones_map.png** — sub-basin outlines over elevation
   bands, 300 dpi, 3.5 in.
+- **src/preprocess.py** — builds the panel, quality flags (10% gate),
+  imputation (interp / 2001–2018 climatology / band fallback), anomalies.
+- **src/eda.py** — EDA logic (summary stats, seasonal cycle, heatmaps, corr,
+  missingness, TC-vs-ERA5, Mann-Kendall + Sen trends).
+- **notebooks/02_eda.ipynb** — short, calls `src/`; executed in place.
+- **data/processed/panel.parquet** (+ **panel.csv**) — the zone×month panel.
+- **tests/test_panel.py** — 12,096 rows, unique keys, scf∈[0,1], no-leakage
+  climatology, imputed count matches report.
+- **reports/tables/** — `quality_report.csv`, `missingness_report.csv`,
+  `summary_stats.csv`, `trends.csv`.
+- **reports/figures/eda_*.png** — 7 EDA figures (300 dpi, 3.5 in).
+- **.gitignore / config.yaml** — raw CSVs tracked; Phase 3 driver datasets added.
 
 ## 3. Checks passed / failed
 - **Build (level 6, 7500 km² merge, 2 endorheic units excluded)** — **11
@@ -110,12 +153,14 @@ headwaters central · 11 Senge Zangbo source (Gar).
     `hybas_ids`); fixed to a comma-separated string and re-run.
 
 ## 4. Next step
-**Phase 4 — Panel + preprocessing + EDA.** Join `data/raw/snow_<Y>.csv` +
-`data/raw/drivers_<Y>.csv` into one zone × month panel (2001–2024), apply the
-`min_valid_frac` / `scf_imputed` rule (mark 2001-06 and the winter low-coverage
-months; §5), exclude `exclude_zones` from modelling, then EDA.
-EECU spent so far ≈ **32 EECU-h** productive (snow 30.35 + drivers 1.69) + ~1.3
-wasted (early snow_2010 null-geometry bug + zone export), of the 150 EECU-h cap.
+**Phase 5 — Features, splits, baselines, leakage tests.** Build forecast features
+(setup F) from `data/processed/panel.parquet` with no leakage (features for origin
+month t use data ≤ t), time-blocked CV with climatology/scalers fit on train folds
+only, test = 2019–2024 held out, persistence + climatology baselines, and
+`tests/test_no_leakage.py` (does not exist yet). Use `in_model` zones; exclude
+`scf_imputed==1` months from evaluation metrics.
+EECU spent ≈ **32 EECU-h** productive (snow 30.35 + drivers 1.69) + ~1.3 wasted, of
+the 150 cap. (Phases 2–4 add no further GEE compute.)
 
 ## 5. Decisions / limitations to know
 - **Level / threshold (rule #3).** Level scan after 1500 km² merge: L5→3, L6→25,
