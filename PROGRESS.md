@@ -3,6 +3,10 @@
 _Last updated: 2026-11-29_
 
 ## 1. Current status
+**Phase 6 — Models + Optuna tuning (CV) — COMPLETE** (see §1 Phase 6 block below).
+All four tuned Setup-F models beat the damped baseline on CV; SVR best at every
+lead. Test set still untouched — awaiting sign-off for the final 2019–2024 run.
+
 **Phase 1 — Zones — COMPLETE** (see §§2–5). UIB delineated upstream of Tarbela,
 2 endorheic units dropped, sub-basins merged + named, zone image on the MOD10A1
 grid, both assets exported & verified.
@@ -87,6 +91,46 @@ passed.
 - **Noted (accepted):** Phase 4 imputation climatology used 2001–2018, so imputed
   INPUT values inside CV folds carry slight information from later train years —
   acceptable for tuning; the 2019–2024 test set is clean.
+
+**Phase 6 — ML models + Optuna tuning (CV only) — COMPLETE; TEST UNTOUCHED.**
+- **Design** (`src/models.py`): one study per model × lead (h=1,2,3), Setup F,
+  pooled over `in_model` zones. Pipeline `SimpleImputer(median)→StandardScaler→est`
+  fit inside each fold; predictions clipped to [0,1]. Target an Optuna categorical
+  {`y`, `y_anom`+clim}. TPE sampler **seed 42**, objective = mean per-fold val RMSE
+  on the 5 expanding CV folds (val 2014–2018) over **all common eligible rows**;
+  headline set used for reporting only. Budget 50 trials/model/lead (Ridge 20);
+  **SVR cut to 25 at the timing gate** (O(n²) RBF; fewer trials, no row subsample).
+  XGBoost early-stops on an inner-train tail (last train year), `best_iteration`
+  recorded and averaged over folds for the final refit.
+- **CV skill — pooled headline-set RMSE** (val 2014–2018, n=1,931/lead), best per
+  row in **bold**:
+
+  | h | persist | clim | damped | ridge | rf | xgb | **svr** |
+  |---|---|---|---|---|---|---|---|
+  | 1 | 0.1510 | 0.1191 | 0.1024 | 0.1002 | 0.0942 | 0.0909 | **0.0886** |
+  | 2 | 0.2458 | 0.1191 | 0.1158 | 0.1134 | 0.1127 | 0.1139 | **0.1118** |
+  | 3 | 0.3151 | 0.1191 | 0.1187 | 0.1166 | 0.1174 | 0.1168 | **0.1164** |
+  | all | 0.2467 | 0.1191 | 0.1125 | 0.1103 | 0.1086 | 0.1078 | **0.1063** |
+
+  **All four tuned models beat the damped-anomaly baseline at every lead**, SVR
+  best overall. Margin over damped shrinks with lead (SVR: **−13.5%** RMSE at h=1,
+  −3.5% h=2, −1.9% h=3) — beyond ~1 month SCF is largely climatology + damped
+  persistence. Gains concentrate in the **Oct–Mar transition and high bands**
+  (e.g. B5 Oct–Mar h=1: SVR 0.088 vs damped 0.125, −30%); in the Apr–Sep melt
+  season models ≈ damped (both NSE > 0.95).
+- **Target ablation** (`target_ablation.csv`): `y` wins at **h=1** for every model
+  (e.g. XGB 0.0874 vs anom 0.0959); `y_anom`+clim wins at **h=2,3** by a clear
+  margin (Ridge h=2 0.108 anom vs 0.123 `y`), confirming the value of carrying both.
+- **Setup-D XGBoost twin** (CV only, diagnostic — sees target-month temp/precip):
+  RMSE **0.0772 / 0.0862 / 0.0878** vs Setup-F XGB 0.0874 / 0.1087 / 0.1112 — large
+  gains at h=2,3, quantifying how much skill lives in the target-month climate the
+  forecast setup cannot see. Twin only; never used for the forecast scenario.
+- **No overfit signals**; per-fold RMSE stable across 2014–2018 (`cv_results.csv`).
+  15 models refit on TRAIN_POOL (2001–2018) → `models/*.joblib` (gitignored).
+  → `reports/tables/best_params.csv`, `cv_results.csv`, `target_ablation.csv`,
+  `optuna_trials.csv`, `cv_model_vs_baseline_{pooled,by_group}.csv`.
+- **STOPPED after CV per CLAUDE.md** — the 2019–2024 test set has **not** been
+  touched; final test run awaits sign-off.
 
 ### Phase 2 — 2010 test results (schema FINAL)
 - Asset `…/uib/snow_2010` (TABLE, 504 rows = 42 zones × 12 months); task
@@ -196,11 +240,12 @@ headwaters central · 11 Senge Zangbo source (Gar).
     `hybas_ids`); fixed to a comma-separated string and re-run.
 
 ## 4. Next step
-**Phase 6 — Models + Optuna tuning.** Ridge, RF, XGBoost, SVR (+ optional LSTM) on
-Setup-F features, tuned with Optuna on the expanding-window CV folds only (scalers
-fit per fold, `random_state=42`), targets compared both ways (`y` scf and `y_anom`
-+ clim), beating the damped-anomaly baseline. Test (2019–2024) stays untouched
-until the final run. No further GEE compute (≈ **32 EECU-h** of 150 used).
+**Final test run (2019–2024) — awaiting sign-off.** Phase 6 CV is complete and the
+test set is still clean. On approval: load `models/F_{ridge,rf,xgb,svr}_h{1,2,3}`
+(refit on 2001–2018) and the three baselines, predict the 2019–2024 targets once,
+and report test metrics on the identical common/headline row set (overall and by
+lead×band×season). Then Phase 7 — evaluation + comparison, LOYO. No further GEE
+compute (≈ **32 EECU-h** of 150 used).
 
 ## 5. Decisions / limitations to know
 - **Level / threshold (rule #3).** Level scan after 1500 km² merge: L5→3, L6→25,
