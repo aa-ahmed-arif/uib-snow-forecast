@@ -47,6 +47,7 @@ notebooks/        01_eda (exploratory), 02_results (read-only results tour)
 tests/            Pytest suite (test_no_leakage.py must pass)
 data/processed/   Model-ready panel + frozen test predictions (tracked)
 data/interim/     Intermediate GEE exports / arrays (large/binary items git-ignored)
+data/README.md    Dataset guide: file list, definitions, full column dictionary
 reports/figures/  300 dpi PNG figures (IEEE column width 3.5 in)
 reports/tables/   Result tables (CSV)
 reports/paper/    Paper kit: renamed figures, LaTeX tables, numbers.md, figures.md
@@ -133,20 +134,22 @@ before any full-period run, and full exports were not repeated.
 
 ## Models and data
 
-Trained model bundles (`models/*.joblib`) are **not** in git. Download them and unzip
-into `models/`:
+Trained model bundles (`models/*.joblib`) are **not** in git. Download
+`uib-models-v1.zip` from the [`v1.0-models` release](https://github.com/aa-ahmed-arif/uib-snow-forecast/releases/tag/v1.0-models)
+and unzip it into `models/`:
 
 ```
-<MODELS_LINK>        # unzip to models/  (F_{ridge,rf,xgb,svr}_h{1,2,3}.joblib,
-                     #                    D_xgb_h{1,2,3}.joblib, D_xgb_h1_scenario.joblib)
+https://github.com/aa-ahmed-arif/uib-snow-forecast/releases/download/v1.0-models/uib-models-v1.zip
+# unzip to models/  (F_{ridge,rf,xgb,svr}_h{1,2,3}.joblib,
+#                    D_xgb_h{1,2,3}.joblib, D_xgb_h1_scenario.joblib)
 ```
 
-The processed panel and frozen test predictions are tracked in `data/processed/`. The
-full set of raw/interim GEE exports (for re-running the earliest stages) is at:
+The bundles were saved with Python 3.12, scikit-learn 1.9.1 and xgboost 3.4.1; load them
+in a matching environment (`requirements.txt`).
 
-```
-<DATASET_LINK>       # optional: raw + interim exports for the GEE-dependent stages
-```
+**Dataset:** the `data/` folder of this repository — raw GEE zone-month exports, the
+processed panel, frozen test predictions and zone geometries. See
+[`data/README.md`](data/README.md) for the column dictionary and definitions.
 
 ## Running it
 
