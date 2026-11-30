@@ -36,8 +36,8 @@ you can launch a batch, wait for the Earth Engine tasks to finish, then read the
 | 1b | `python gee/01_build_zones.py --start-exports` | [GEE] | launches the zone image + polygon exports (`--scan-levels` only prints a HydroBASINS level scan) |
 | 2a | `python gee/02_extract_snow.py --years 2010` | [GEE] | **test one year first**; launches one export task |
 | 2b | `python gee/02_extract_snow.py --readback 2010` | [GEE] | reads that year's finished asset into `data/raw` + prints a summary |
-| 2c | `python gee/02_extract_snow.py --years "2001,2002,2003, ... ,2024"` then `--readback "..."` | [GEE] | full batch export (comma- or space-separated years); ≈30 EECU-h total |
-| 3 | `python gee/03_extract_drivers.py --years 2010` / `--readback 2010`, then the full year range | [GEE] | same `--years`/`--readback` syntax; ≈1.7 EECU-h total |
+| 2c | `python gee/02_extract_snow.py --years "$((2001..2024) -join ',')"` then `--readback "$((2001..2024) -join ',')"` | [GEE] | full batch export (the PowerShell `-join` builds the comma-separated year list); ≈30 EECU-h total |
+| 3 | `python gee/03_extract_drivers.py --years 2010` / `--readback 2010`, then `--years "$((2001..2024) -join ',')"` / `--readback "$((2001..2024) -join ',')"` | [GEE] | same `--years`/`--readback` syntax; ≈1.7 EECU-h total |
 | 4 | `python src/preprocess.py --force` | interim exports | builds the panel + imputes; the 10% quality gate trips at **10.7%**, so `--force` is required (use `--report-only` to see the gate without writing) | 
 | 5 | `jupyter nbconvert --to notebook --execute --inplace notebooks/01_eda.ipynb` | panel | EDA figures + `summary_stats.csv`, `trends.csv`; ~1 min |
 | 6 | `python src/baselines.py` | panel | persistence / climatology / damped-anomaly baselines; <1 min |
@@ -62,7 +62,7 @@ These re-read committed results / frozen predictions and never fit a model or ca
 Earth Engine — safe to run any time:
 
 ```powershell
-python src/predictions.py          # frozen Setup-D twin predictions -> parquet
+python src/predictions.py          # all methods' frozen test predictions -> parquet (needs models/)
 python src/bias_diagnostic.py
 python src/plausibility.py
 python src/posthoc_metrics.py

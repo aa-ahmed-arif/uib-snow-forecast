@@ -2,8 +2,9 @@
 
 Reads Sen's slopes from reports/tables/trends.csv and the one-off per-zone polygons
 in data/interim/zones.geojson (from gee/vectorise_zones.py). Draws annual / MAM /
-JJA choropleths of Sen's slope per zone, hatches zones with raw p<0.05, and notes
-in the caption that NONE survive Benjamini-Hochberg FDR.
+JJA choropleths of Sen's slope per zone and labels each panel with the count of
+zones at raw p<0.05. No zones are hatched: NONE survive Benjamini-Hochberg FDR, as
+the caption notes.
 """
 from __future__ import annotations
 
@@ -53,7 +54,6 @@ def main() -> None:
     from matplotlib.colors import TwoSlopeNorm
     from matplotlib.patches import Polygon as MplPoly
 
-    plt.rcParams["hatch.linewidth"] = 0.7
     zones = _simplify(json.loads((_INTERIM / "zones.geojson").read_text()))
     subs = json.loads((_INTERIM / "uib_subbasins.geojson").read_text())
     tr = pd.read_csv(_REPO / "reports" / "tables" / "trends.csv")
@@ -78,7 +78,7 @@ def main() -> None:
                          tr[tr["period"] == period]["sen_slope_per_yr"]))
         sig = dict(zip(tr[tr["period"] == period]["zone_id"],
                        tr[tr["period"] == period]["significant"]))
-        patches, colors, sigpatches = [], [], []
+        patches, colors = [], []
         for f in zones["features"]:
             z = f["properties"]["zone_id"]
             if z not in slope:              # only the 38 trend zones are drawn
@@ -86,15 +86,10 @@ def main() -> None:
             for ring in _rings(f["geometry"]):
                 patches.append(MplPoly(np.array(ring), closed=True))
                 colors.append(slope[z])
-                if bool(sig.get(z, False)):
-                    sigpatches.append(MplPoly(np.array(ring), closed=True))
         pc = PatchCollection(patches, cmap=cmap, norm=norm, ec="none", zorder=2)
         pc.set_array(np.array(colors))
         ax.add_collection(pc)
-        if sigpatches:                      # clearly visible dark hatch
-            ax.add_collection(PatchCollection(
-                sigpatches, facecolor="none", hatch="///", ec="k", lw=0.0,
-                zorder=4))
+        # no hatching: no zone survives BH-FDR (the panel title keeps the raw-p count)
         # only the 11 sub-basin borders for context (thin grey)
         for f in subs["features"]:
             for ring in _rings(f["geometry"]):
@@ -109,14 +104,14 @@ def main() -> None:
     sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm); sm.set_array([])
     # dedicated horizontal colorbar axis in the reserved bottom margin, so it never
     # overlaps any map panel
-    fig.subplots_adjust(left=0.01, right=0.99, top=0.92, bottom=0.22, wspace=0.03)
-    cax = fig.add_axes([0.30, 0.10, 0.40, 0.045])
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.95, bottom=0.19, wspace=0.03)
+    cax = fig.add_axes([0.30, 0.125, 0.40, 0.045])
     cb = fig.colorbar(sm, cax=cax, orientation="horizontal")
     cb.set_label("Sen's slope (SCF yr$^{-1}$)", fontsize=7)
     cb.ax.tick_params(labelsize=6)
     fig.savefig(_FIGS / "zone_trend_map.png", bbox_inches="tight")
     plt.close(fig)
-    print(f"saved zone_trend_map.png; hatched (raw p<0.05) across 3 periods: "
+    print(f"saved zone_trend_map.png; zones at raw p<0.05 across 3 periods: "
           f"{n_sig_total}; FDR-significant: "
           f"{int(tr[tr['period'].isin(PERIODS)]['significant_fdr'].sum())}")
 

@@ -106,8 +106,9 @@ test was run **once**, on 2026-11-29 at commit `e432e161`
   h-month gap between the last train target and the first test origins. The expected
   effect is negligible, but the boundary is not purged.
 - **TerraClimate SWE drift in band 5.** TC SWE is much higher than ERA5 at altitude
-  and non-stationary, so SWE-derived features in band 5 are treated with caution; this
-  is the main caveat on the twin's high-band behaviour.
+  and non-stationary, so SWE-derived features in band 5 are treated with caution. This
+  mainly affects the **Setup-F forecast models'** band-5 inputs (`tc_swe` is ~6.7% of
+  band-5 mean|SHAP| in Setup F vs ~3.5% in Setup D), not primarily the twin.
 - **Twin winter sensitivity is statistical, not physical.** The scenario twin's
   dSCF/°C is largest in the coldest, highest zone-months — the opposite of a physical
   melt response (which peaks near 0 °C). It is interpretable only in the melt regime;
