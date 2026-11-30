@@ -8,16 +8,26 @@
 
 from __future__ import annotations
 
-import pandas as pd
+from pathlib import Path
 
-TEST_YEARS = list(range(2019, 2025))      # 2019-2024
-CV_VAL_YEARS = [2014, 2015, 2016, 2017, 2018]
-TRAIN_POOL = list(range(2001, 2019))      # 2001-2018
+import pandas as pd
+import yaml
+
+_CFG = yaml.safe_load((Path(__file__).resolve().parent.parent / "config.yaml")
+                      .read_text(encoding="utf-8"))
+_START = int(str(_CFG["study_period"]["start"])[:4])    # 2001
+_END = int(str(_CFG["study_period"]["end"])[:4])        # 2024
+_TEST = int(str(_CFG["test_start"])[:4])                # 2019
+_N_CV = 5                                               # last 5 train years validated
+
+TEST_YEARS = list(range(_TEST, _END + 1))               # 2019-2024
+TRAIN_POOL = list(range(_START, _TEST))                 # 2001-2018
+CV_VAL_YEARS = list(range(_TEST - _N_CV, _TEST))        # 2014-2018
 
 
 def cv_folds() -> list[tuple[int, list[int]]]:
     """(val_year, train_years) for the expanding-window CV."""
-    return [(vy, list(range(2001, vy))) for vy in CV_VAL_YEARS]
+    return [(vy, list(range(_START, vy))) for vy in CV_VAL_YEARS]
 
 
 def eligible_mask(rows: pd.DataFrame) -> pd.Series:

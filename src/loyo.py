@@ -113,7 +113,12 @@ def main() -> None:
                              for h in (1, 2, 3))
             print(f"  {m:>9}  {cells}")
 
-    # figure: ΔRMSE vs damped by year, one panel per lead
+    _figure(df)
+    print("\nsaved loyo_results.csv + loyo_drmse_by_year.png")
+
+
+def _figure(df: pd.DataFrame) -> None:
+    """Render loyo_drmse_by_year.png from a LOYO results frame (no refit)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -129,11 +134,8 @@ def main() -> None:
         ax.set_ylabel(f"ΔRMSE vs damped\nh={h}", fontsize=6)
         ax.tick_params(labelsize=6)
     axes[0].legend(fontsize=5, frameon=False, ncol=3)
-    axes[0].set_title("LOYO: negative = model beats damped (shaded = tuning years)",
-                      fontsize=6)
     axes[-1].set_xlabel("held-out year", fontsize=6)
     fig.tight_layout(); fig.savefig(_FIGS / "loyo_drmse_by_year.png"); plt.close(fig)
-    print("\nsaved loyo_results.csv + loyo_drmse_by_year.png")
 
 
 if __name__ == "__main__":

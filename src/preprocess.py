@@ -5,7 +5,7 @@ Outputs:
     reports/tables/quality_report.csv
     reports/tables/missingness_report.csv
 
-Rules (see CLAUDE.md):
+Rules:
     * No leakage: climatology baselines use TRAIN years (2001-2018) only.
     * Test set 2019-2024 is never used to fit climatology/anomalies.
     * low_quality = (valid_frac < min_valid_frac) OR (cov_frac < 0.5).
@@ -30,7 +30,13 @@ sys.path.insert(0, str(_REPO_ROOT))
 
 from gee.ee_utils import load_config  # noqa: E402
 
-TRAIN_YEARS = range(2001, 2019)   # 2001-2018 inclusive (test = 2019-2024)
+_CFG = load_config()
+_START = int(str(_CFG["study_period"]["start"])[:4])    # 2001
+_END = int(str(_CFG["study_period"]["end"])[:4])        # 2024
+_TEST = int(str(_CFG["test_start"])[:4])                # 2019
+_N_MONTHS = (_END - _START + 1) * 12                    # 288
+
+TRAIN_YEARS = range(_START, _TEST)   # 2001-2018 inclusive (test = 2019-2024)
 MIN_GOOD_YEARS = 5                # below this -> band-pooled climatology fallback
 COV_FRAC_MIN = 0.5
 GATE_FRAC = 0.10                  # stop if low_quality exceeds this share of rows
@@ -65,7 +71,7 @@ def _zone_metadata(cfg: dict[str, Any]) -> pd.DataFrame:
 
 def build_panel(cfg: dict[str, Any]) -> pd.DataFrame:
     """Full 42-zone x 288-month grid joined with snow, drivers, metadata, flags."""
-    years = range(2001, 2025)
+    years = range(_START, _END + 1)
     snow = _read_years("snow", years)
     drivers = _read_years("drivers", years)
 
@@ -76,7 +82,7 @@ def build_panel(cfg: dict[str, Any]) -> pd.DataFrame:
     # Full grid so any absent zone-month surfaces as NaN.
     zones = sorted(df["zone_id"].unique())
     grid = pd.MultiIndex.from_product(
-        [zones, range(2001, 2025), range(1, 13)], names=keys).to_frame(index=False)
+        [zones, range(_START, _END + 1), range(1, 13)], names=keys).to_frame(index=False)
     df = grid.merge(df, on=keys, how="left")
 
     meta = _zone_metadata(cfg)
@@ -233,7 +239,7 @@ def main() -> None:
     cfg = load_config()
     df = build_panel(cfg)
     n = len(df)
-    print(f"panel rows: {n}  (expect {42 * 288} = 12096)")
+    print(f"panel rows: {n}  (expect 42 x {_N_MONTHS} = {42 * _N_MONTHS})")
 
     rep = quality_report(df)
     tables = _REPO_ROOT / "reports" / "tables"

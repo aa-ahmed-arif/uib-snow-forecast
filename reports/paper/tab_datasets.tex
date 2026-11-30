@@ -1,15 +1,17 @@
-\begin{table}[t]\centering
-\caption{Earth observation and reanalysis datasets.}\label{tab:datasets}
-\begin{tabular}{llll}
+\begin{table}[t]
+\centering
+\caption{Earth observation and reanalysis datasets. CHIRPS is 0.05$^\circ$ daily precipitation summed to monthly totals.}
+\label{tab:datasets}
+\begin{tabular}{lllll}
 \toprule
-Dataset & Variable & Native res. & Role \\
+Dataset & Variable & Native res. & Role & Cite \\
 \midrule
-MODIS MOD10A1/MYD10A1 & NDSI snow cover & 500 m daily & SCF target+lags \\
-TerraClimate & Tmean/Tmax/Tmin, precip, SWE & 4 km monthly & drivers \\
-CHIRPS & precipitation & 5 km monthly & driver \\
-ERA5-Land & t2m, total precip, snowfall, SWE & 9 km monthly & drivers \\
-HydroBASINS L6 & sub-basin polygons & vector & zoning \\
-SRTM & elevation/terrain & 30 m & bands+terrain \\
+MODIS MOD10A1/MYD10A1 v6.1 & NDSI snow cover & 500 m daily & SCF target+lags & \cite{hall_modis} \\
+TerraClimate & Tmean/Tmax/Tmin, precip, SWE & 1/24$^\circ$ monthly & drivers & \cite{abatzoglou_terraclimate} \\
+CHIRPS v2.0 & precipitation (daily$\to$monthly) & 0.05$^\circ$ daily & driver & \cite{funk_chirps} \\
+ERA5-Land monthly & t2m, total precip, snowfall, SWE & 0.1$^\circ$ monthly & drivers & \cite{munoz_era5land} \\
+HydroBASINS L6 & sub-basin polygons & vector & zoning & \cite{lehner_hydrobasins} \\
+SRTMGL1 v003 & elevation/terrain & 30 m & bands+terrain & \cite{farr_srtm} \\
 \bottomrule
 \end{tabular}
 \end{table}

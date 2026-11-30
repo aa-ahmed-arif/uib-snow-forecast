@@ -1,4 +1,4 @@
-"""Phase 7 — FINAL TEST (2019-2024), run ONCE per the PROGRESS pre-registration.
+"""Phase 7 — FINAL TEST (2019-2024), run ONCE per the pre-registration.
 
 Loads the tuned Setup-F models (refit on 2001-2018, in models/*.joblib), forms the
 three baselines and the pre-declared ENSEMBLE (mean of the 4 tuned models), predicts
@@ -6,7 +6,8 @@ the untouched 2019-2024 targets, and reports metrics + significance on the ident
 common / headline row set. The Setup-D XGBoost twin is reported separately.
 
 No tuning, feature selection or model choice happens here — the protocol is fixed in
-PROGRESS before this file touches test data. random_state=42 throughout upstream.
+the pre-registration (README) before this file touches test data. random_state=42
+throughout upstream.
 """
 from __future__ import annotations
 
@@ -234,20 +235,19 @@ def _fig_rmse_vs_lead(pooled: pd.DataFrame) -> None:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    hl = pooled[(pooled["scope"] == "headline") & (pooled["lead"] != "all")]
+    hl = pooled[(pooled["scope"] == "headline") & (pooled["lead"].astype(str) != "all")]
+    hl = hl.assign(lead=hl["lead"].astype(int))
     fig, ax = plt.subplots(figsize=(3.5, 2.6), dpi=300)
-    styles = {"persistence": ("0.6", ":"), "climatology": ("0.4", "--"),
-              "damped_anomaly": ("k", "-"), "ridge": ("#4C72B0", "-"),
-              "rf": ("#55A868", "-"), "xgb": ("#C44E52", "-"),
-              "svr": ("#8172B2", "-"), "ensemble": ("#CCB974", "-")}
-    for m in METHODS:
+    # persistence omitted from the axes (off-scale); its values go in the caption.
+    styles = {"climatology": ("0.4", "--", 1.2), "damped_anomaly": ("k", "-", 2.4),
+              "ridge": ("#4C72B0", "-", 1.2), "rf": ("#55A868", "-", 1.2),
+              "xgb": ("#C44E52", "-", 1.2), "svr": ("#8172B2", "-", 1.2),
+              "ensemble": ("#CCB974", "-", 2.4)}
+    for m, (c, ls, lw) in styles.items():
         s = hl[hl["method"] == m].sort_values("lead")
-        c, ls = styles[m]
-        lw = 2.0 if m in ("svr", "ensemble") else 1.2
         ax.plot(s["lead"], s["rmse"], ls, color=c, lw=lw, marker="o", ms=3, label=m)
     ax.set_xlabel("lead (months)"); ax.set_ylabel("test RMSE (headline)")
     ax.set_xticks([1, 2, 3]); ax.legend(fontsize=5, ncol=2, frameon=False)
-    ax.set_ylim(0.08, None)
     fig.tight_layout(); fig.savefig(_FIGS / "test_rmse_vs_lead.png"); plt.close(fig)
 
 
@@ -292,21 +292,31 @@ def _fig_timeseries(teF: pd.DataFrame, zones: dict[int, int]) -> None:
     h1 = teF[teF["lead"] == 1].copy()
     h1["date"] = pd.to_datetime(dict(year=h1["target_year"], month=h1["target_month"],
                                      day=1))
+    # full monthly axis so missing / excluded months become gaps (NaN), not lines
+    # drawn straight across them
+    full = pd.date_range(h1["date"].min(), h1["date"].max(), freq="MS")
     bands = sorted(zones)
-    fig, axes = plt.subplots(len(bands), 1, figsize=(3.5, 4.2), dpi=300, sharex=True)
+    fig, axes = plt.subplots(len(bands), 1, figsize=(3.5, 4.4), dpi=300, sharex=True)
     for ax, band in zip(np.atleast_1d(axes), bands):
         z = zones[band]
-        s = h1[h1["zone_id"] == z].sort_values("date")
-        ax.plot(s["date"], s["target"], "k-", lw=1.1, marker="o", ms=2, label="observed")
-        ax.plot(s["date"], s[f"pred_{BEST}"], "-", color="#8172B2", lw=1.0,
+        s = (h1[h1["zone_id"] == z].sort_values("date")
+             .set_index("date").reindex(full))
+        ax.plot(full, s["target"], "k-", lw=1.1, marker="o", ms=2, label="observed")
+        ax.plot(full, s[f"pred_{BEST}"], "-", color="#8172B2", lw=1.0,
                 label=BEST.upper())
-        ax.plot(s["date"], s["pred_damped_anomaly"], "--", color="0.5", lw=0.9,
+        ax.plot(full, s["pred_ensemble"], "-", color="#CCB974", lw=1.0,
+                label="ensemble")
+        ax.plot(full, s["pred_damped_anomaly"], "--", color="0.5", lw=0.9,
                 label="damped")
         ax.set_ylabel(f"SCF\nband {band}", fontsize=6); ax.set_ylim(-0.05, 1.05)
         ax.tick_params(labelsize=5)
         ax.set_title(f"zone {z} (band {band})", fontsize=6)
-    np.atleast_1d(axes)[0].legend(fontsize=5, frameon=False, ncol=3)
-    fig.tight_layout(); fig.savefig(_FIGS / "test_timeseries_zones.png"); plt.close(fig)
+    handles, labels = np.atleast_1d(axes)[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=4, fontsize=5,
+               frameon=False, bbox_to_anchor=(0.5, 1.005))
+    fig.tight_layout(rect=(0, 0, 1, 0.96))
+    fig.savefig(_FIGS / "test_timeseries_zones.png", bbox_inches="tight")
+    plt.close(fig)
 
 
 # --------------------------------------------------------------------------- #

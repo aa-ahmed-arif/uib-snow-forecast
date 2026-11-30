@@ -53,13 +53,15 @@ def main() -> None:
     from matplotlib.colors import TwoSlopeNorm
     from matplotlib.patches import Polygon as MplPoly
 
-    plt.rcParams["hatch.linewidth"] = 0.6
+    plt.rcParams["hatch.linewidth"] = 0.7
     zones = _simplify(json.loads((_INTERIM / "zones.geojson").read_text()))
     subs = json.loads((_INTERIM / "uib_subbasins.geojson").read_text())
     tr = pd.read_csv(_REPO / "reports" / "tables" / "trends.csv")
 
-    vmax = float(np.nanmax(np.abs(
-        tr[tr["period"].isin(PERIODS)]["sen_slope_per_yr"])))
+    # symmetric scale clipped at the 98th percentile of |slope| (~+/-0.005) so a few
+    # extreme zones do not wash out the map; TwoSlopeNorm clamps the tails.
+    vmax = float(np.nanpercentile(np.abs(
+        tr[tr["period"].isin(PERIODS)]["sen_slope_per_yr"]), 98))
     norm = TwoSlopeNorm(vcenter=0.0, vmin=-vmax, vmax=vmax)
     cmap = plt.cm.RdBu
 
@@ -86,12 +88,13 @@ def main() -> None:
                 colors.append(slope[z])
                 if bool(sig.get(z, False)):
                     sigpatches.append(MplPoly(np.array(ring), closed=True))
-        pc = PatchCollection(patches, cmap=cmap, norm=norm, ec="0.5", lw=0.15, zorder=2)
+        pc = PatchCollection(patches, cmap=cmap, norm=norm, ec="none", zorder=2)
         pc.set_array(np.array(colors))
         ax.add_collection(pc)
-        if sigpatches:                      # visible hatch + bold outline
+        if sigpatches:                      # clearly visible dark hatch
             ax.add_collection(PatchCollection(
-                sigpatches, facecolor="none", hatch="xxx", ec="k", lw=0.6, zorder=4))
+                sigpatches, facecolor="none", hatch="///", ec="k", lw=0.0,
+                zorder=4))
         # only the 11 sub-basin borders for context (thin grey)
         for f in subs["features"]:
             for ring in _rings(f["geometry"]):
@@ -104,12 +107,13 @@ def main() -> None:
         ax.set_aspect("equal"); ax.axis("off")
 
     sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm); sm.set_array([])
-    cb = fig.colorbar(sm, ax=axes, fraction=0.02, pad=0.015)
+    # dedicated horizontal colorbar axis in the reserved bottom margin, so it never
+    # overlaps any map panel
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.92, bottom=0.22, wspace=0.03)
+    cax = fig.add_axes([0.30, 0.10, 0.40, 0.045])
+    cb = fig.colorbar(sm, cax=cax, orientation="horizontal")
     cb.set_label("Sen's slope (SCF yr$^{-1}$)", fontsize=7)
     cb.ax.tick_params(labelsize=6)
-    fig.suptitle("Per-zone SCF trend 2001-2024 (hatched = raw p<0.05; "
-                 "NONE survive BH-FDR)", fontsize=7.5, y=1.00)
-    fig.subplots_adjust(left=0.01, right=0.9, top=0.9, bottom=0.01, wspace=0.03)
     fig.savefig(_FIGS / "zone_trend_map.png", bbox_inches="tight")
     plt.close(fig)
     print(f"saved zone_trend_map.png; hatched (raw p<0.05) across 3 periods: "

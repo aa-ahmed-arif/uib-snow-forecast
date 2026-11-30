@@ -57,7 +57,7 @@ target_exclusions:
   # Imputed SCF (scf_imputed==1) is never a training target nor evaluated.
   imputed_not_target: true
   # Band 5 (>6000 m) in Dec-Feb: excluded as target and from metrics (winter
-  # low-sun/cloud under-sampling; see PROGRESS Phase 4 B5 diagnosis). Input-only.
+  # low-sun/cloud under-sampling; see the Phase 4 B5 diagnosis). Input-only.
   exclude_target_band_months:
     - band: 5
       months: [12, 1, 2]

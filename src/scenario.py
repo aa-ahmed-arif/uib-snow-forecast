@@ -336,18 +336,23 @@ def _figures(hm_all, hm_1018, sca, boot, adopt):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    # heatmap ΔSCF/°C by band × month
+    # heatmap ΔSCF/°C by band × month; B5 Dec-Feb are excluded targets -> grey
     fig, ax = plt.subplots(figsize=(3.5, 2.6), dpi=300)
     months = list(range(1, 13))
-    M = hm_all.reindex(index=[1, 2, 3, 4, 5], columns=months)
-    v = np.nanmax(np.abs(M.to_numpy()))
-    im = ax.imshow(M.to_numpy(), cmap="RdBu", vmin=-v, vmax=v, aspect="auto")
+    M = hm_all.reindex(index=[1, 2, 3, 4, 5], columns=months).to_numpy().astype(float)
+    excl = [(4, months.index(m)) for m in (12, 1, 2)]   # band 5 row = index 4
+    for r, c in excl:
+        M[r, c] = np.nan
+    v = np.nanmax(np.abs(M))
+    cmap = plt.cm.RdBu.copy(); cmap.set_bad("0.8")       # greyed excluded cells
+    im = ax.imshow(M, cmap=cmap, vmin=-v, vmax=v, aspect="auto")
+    for r, c in excl:
+        ax.text(c, r, "excl", ha="center", va="center", fontsize=4, color="0.25")
     ax.set_xticks(range(12)); ax.set_xticklabels(months, fontsize=6)
     ax.set_yticks(range(5)); ax.set_yticklabels([f"B{b}" for b in range(1, 6)], fontsize=6)
     ax.set_xlabel("target month", fontsize=7); ax.set_ylabel("band", fontsize=7)
     cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
     cb.set_label("ΔSCF per °C", fontsize=6); cb.ax.tick_params(labelsize=5)
-    ax.set_title("Warming sensitivity (all-years twin)", fontsize=7)
     fig.tight_layout(); fig.savefig(_FIGS / "scenario_dSCF_heatmap.png"); plt.close(fig)
 
     # SCA change by month
@@ -357,7 +362,6 @@ def _figures(hm_all, hm_1018, sca, boot, adopt):
     ax.axhline(0, color="k", lw=0.5); ax.set_xticks(range(1, 13))
     ax.set_xlabel("target month", fontsize=7); ax.set_ylabel("ΔSCA (km²)", fontsize=7)
     ax.tick_params(labelsize=6); ax.legend(fontsize=6, frameon=False)
-    ax.set_title("UIB snow-covered-area change", fontsize=7)
     fig.tight_layout(); fig.savefig(_FIGS / "scenario_sca_change.png"); plt.close(fig)
 
 

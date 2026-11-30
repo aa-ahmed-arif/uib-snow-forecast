@@ -1,0 +1,7 @@
+variant,tmean_bin,mean_dSCF_per_degC,n_zone_months
+monotone,<-8C,-0.0278,153
+monotone,-8..+4C,-0.0217,153
+monotone,>+4C,-0.0079,128
+unconstrained,<-8C,-0.0217,153
+unconstrained,-8..+4C,-0.0166,153
+unconstrained,>+4C,-0.0048,128

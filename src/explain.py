@@ -70,7 +70,6 @@ def _beeswarm(setup, Xdf, sv):
     import shap
     plt.figure()
     shap.summary_plot(sv, Xdf, max_display=15, show=False, plot_size=(3.5, 4.2))
-    plt.title(f"{setup}: XGB h=1 SHAP (test)", fontsize=7)
     plt.gcf().set_dpi(300)
     plt.tight_layout()
     plt.savefig(_FIGS / f"shap_beeswarm_{setup}.png", dpi=300)

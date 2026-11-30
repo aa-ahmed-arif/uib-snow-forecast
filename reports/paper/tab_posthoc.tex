@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Post-hoc, descriptive (not pre-registered): anomaly $R^2$ and signed anomaly correlation $r$ (y$-$clim vs pred$-$clim) per method and lead on headline test rows. $R^2$ hides the sign, so a negative correlation (e.g. XGBoost at h=3) still shows a small positive $R^2$. Climatology is omitted (its anomaly is identically zero). Clipping damped-anomaly predictions to [0,1] raises its pooled anomaly $R^2$ from 0.078 to 0.082 (robustness row in posthoc\_metrics.csv).}
+\label{tab:posthoc}
+\footnotesize
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Method & h1 $R^2$ & h1 $r$ & h2 $R^2$ & h2 $r$ & h3 $R^2$ & h3 $r$ & pooled $R^2$ & pooled $r$ \\
+\midrule
+damped\_anomaly & 0.231 & 0.481 & 0.018 & 0.133 & 0.000 & 0.019 & 0.078 & 0.279 \\
+ensemble & 0.333 & 0.577 & 0.002 & 0.041 & 0.002 & -0.046 & 0.092 & 0.304 \\
+persistence & 0.104 & 0.323 & 0.001 & 0.034 & 0.002 & -0.043 & 0.004 & 0.064 \\
+rf & 0.322 & 0.568 & 0.000 & -0.017 & 0.004 & -0.066 & 0.071 & 0.267 \\
+ridge & 0.236 & 0.486 & 0.014 & 0.117 & 0.000 & -0.013 & 0.079 & 0.280 \\
+svr & 0.275 & 0.525 & 0.002 & 0.044 & 0.000 & -0.011 & 0.068 & 0.261 \\
+xgb & 0.320 & 0.565 & 0.000 & -0.000 & 0.004 & -0.064 & 0.088 & 0.296 \\
+\bottomrule
+\end{tabular}
+\end{table}
